@@ -75,16 +75,24 @@ Your changes update the item in place as soon as Azure DevOps saves them, withou
 `v` opens the selected item full screen, laid out like the Azure DevOps form:
 
 - a header with the type, ID, title, assignee, comment count and tags, with the item actions on the right;
-- a *State · Reason · Area · Iteration* band, with the **Details** / **Discussion** tabs;
+- a *State · Reason · Area · Iteration* band, with the **1 Details**, **2 Related** and **3 Discussion** tabs;
 - **Description**, **Repro Steps** (bugs), **Acceptance Criteria** and **Discussion** on the left, and **Planning** and **Related work** on the right. Under 100 columns these stack.
 
 Descriptions and comments are rendered as Markdown (headings, lists, code blocks, tables and links). The form supports the same actions as the lists: `s`, `a`, `e`, `t`, `d`, `c` and `y`. It refreshes in place after a change and closes if the item is deleted.
 
 | Key | Action |
 | --- | ------ |
-| `Tab` | Switch between Details and Discussion |
-| `j` / `k` | Scroll, or move between comments in Discussion |
-| `esc` / `q` | Back to the hub |
+| `1` / `2` / `3` | Focus Details, Related Work or Discussion |
+| `Tab` / `Shift+Tab` | Next / previous area, skipping Related Work and Discussion when they are empty |
+| `j` / `k` | Scroll, move between related items, or move between comments |
+| `enter` | Open the focused related item |
+| `esc` / `q` | Back: to Details, then to the item you came from, then to the hub |
+
+### Following related work
+
+`2` focuses **Related Work**: the parent and the child items. `j` / `k` move between them and `enter` opens one in the form, even when it isn't in the current list (lazyado fetches it).
+
+Each item you open this way is remembered, like a browser's history. The header's top-right corner shows where `esc` goes, for example `← PBI 1043 Esc`. `esc` steps back one item at a time, and back to the hub once the history is empty. With Related Work or Discussion focused, the first `esc` returns focus to Details.
 
 ### Copying a work item's content
 
@@ -106,7 +114,7 @@ Coming back to an item shows its comments at once. If they were loaded more than
 
 Comments look the same as [pull request comments](pull-requests.md#comments): each one is a rounded card with the author, date and likes in the top edge. Your own comments are marked **(you)**, and edited ones say **edited**. Under about 36 columns the cards give way to a thin line on the left so the text keeps its width.
 
-With Discussion focused (`7`, or `Tab` in the form), `j` / `k` move between comments. The focused card's border turns blue, and its bottom edge lists what you can do with it:
+With Discussion focused (`7` in the hubs, `3` in the form), `j` / `k` move between comments. The focused card's border turns blue, and its bottom edge lists what you can do with it:
 
 | Key | Action | On |
 | --- | ------ | -- |

@@ -61,6 +61,12 @@ type detailFetchedMsg struct {
 	item models.WorkItem
 }
 
+type relatedFetchedMsg struct {
+	from int
+	item models.WorkItem
+	err  error
+}
+
 type commentChangedMsg struct {
 	workItemID int
 	notice     string

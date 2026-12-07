@@ -236,7 +236,7 @@ func TestYankCopiesTheSelectedLinesOfADiff(t *testing.T) {
 func TestWorkItemViewCopiesTheFocusedComment(t *testing.T) {
 	a := openDetailOf(t, 1043)
 	a, _ = step(t, a, commentsLoadedMsg{workItemID: 1043, comments: []models.Comment{{ID: 9, Format: "markdown", Text: "Looks right", CreatedBy: "Ben Okafor", CreatedByID: "ben"}}})
-	a, _ = step(t, a, special(tea.KeyTab))
+	a, _ = step(t, a, press("3"))
 	if out := ansi.Strip(a.render()); !strings.Contains(out, "y copy") {
 		t.Fatalf("the focused comment must offer y copy:\n%s", out)
 	}
@@ -247,7 +247,7 @@ func TestWorkItemViewCopiesTheFocusedComment(t *testing.T) {
 	if c := shareAs(t, menuApp, "b"); c.Text != "Looks right" {
 		t.Errorf("b copied %q", c.Text)
 	}
-	a, _ = step(t, a, special(tea.KeyTab))
+	a, _ = step(t, a, press("1"))
 	if _, menu := openShare(t, a); strings.Contains(menu, "Comment by") || !strings.Contains(menu, "b  Description") {
 		t.Fatalf("with Details focused, y must share the work item and its description:\n%s", menu)
 	}

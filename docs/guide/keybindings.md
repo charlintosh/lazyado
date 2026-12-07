@@ -138,11 +138,14 @@ Opened with `v`.
 
 | Key | Action |
 | --- | ------ |
-| `Tab` | Switch between Details and Discussion |
-| `j` / `k` | Scroll, or move between comments |
+| `1` / `2` / `3` | Focus Details, Related Work or Discussion |
+| `Tab` / `Shift+Tab` | Next / previous area (skips Related Work and Discussion when they are empty) |
+| `j` / `k` | Scroll, move between related items, or move between comments |
+| `enter` | With Related Work focused: open the parent or child item in the form |
 | `s` `a` `e` `t` `d` `c` `y` | Same as in the lists. With Discussion focused, `e` / `d` act on your selected comment, `+` likes someone else's, and `y` copies the selected comment. |
 | `y` then `b` / `s` / `a` | Copy the description, repro steps or acceptance criteria as Markdown |
-| `esc` / `q` | Back to the hub |
+| `esc` | Back: to Details from Related Work or Discussion, then to the item you came from, then to the hub |
+| `q` | Same as `esc` |
 
 ## Files hub
 

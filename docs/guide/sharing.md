@@ -52,7 +52,7 @@ Where to press `y`:
 | Hub | Shares |
 | --- | ------ |
 | Backlogs, Boards, Sprints, the work item form | The selected work item |
-| Discussion (`7`, or `Tab` in the form) | The focused comment, plus its work item's link, ID, mention and Markdown link |
+| Discussion (`7` in the hubs, `3` in the form) | The focused comment, plus its work item's link, ID, mention and Markdown link |
 | Pull requests | The selected pull request |
 | Pull request review | Overview: the pull request. Files: the file, or the current line or selected lines |
 | Files | The selected file or folder, or the current line or selected lines in a file |

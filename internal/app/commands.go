@@ -197,6 +197,16 @@ func fetchDetailCmd(client *api.Client, id int) tea.Cmd {
 	}
 }
 
+func fetchRelatedCmd(client *api.Client, from, id int) tea.Cmd {
+	return func() tea.Msg {
+		item, err := client.GetWorkItem(id)
+		if err != nil {
+			return relatedFetchedMsg{from: from, err: err}
+		}
+		return relatedFetchedMsg{from: from, item: *item}
+	}
+}
+
 func createTaskCmd(client *api.Client, parentID int, title, description string) tea.Cmd {
 	return func() tea.Msg {
 		parent, err := client.GetWorkItem(parentID)

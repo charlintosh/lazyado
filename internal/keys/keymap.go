@@ -45,6 +45,10 @@ type KeyMap struct {
 	Panel6      key.Binding
 	Panel7      key.Binding
 
+	FocusDetails    key.Binding
+	FocusRelated    key.Binding
+	FocusDiscussion key.Binding
+
 	PickerUp   key.Binding
 	PickerDown key.Binding
 
@@ -298,6 +302,18 @@ func DefaultKeyMap() KeyMap {
 		Panel7: key.NewBinding(
 			key.WithKeys("7"),
 			key.WithHelp("7", "discussion tab"),
+		),
+		FocusDetails: key.NewBinding(
+			key.WithKeys("1"),
+			key.WithHelp("1", "work item form: details"),
+		),
+		FocusRelated: key.NewBinding(
+			key.WithKeys("2"),
+			key.WithHelp("2", "work item form: related work"),
+		),
+		FocusDiscussion: key.NewBinding(
+			key.WithKeys("3"),
+			key.WithHelp("3", "work item form: discussion"),
 		),
 		HubBacklog: key.NewBinding(
 			key.WithKeys("L"),
@@ -592,7 +608,7 @@ func (k KeyMap) ShareFormats() []key.Binding {
 func (k KeyMap) FullHelp() [][]key.Binding {
 	return [][]key.Binding{
 		{k.HubBoard, k.HubBacklog, k.HubSprint, k.HubPullRequests, k.HubBuilds, k.HubReleases, k.PrevView, k.NextView, k.Panel1, k.Panel2, k.Panel3, k.Panel4, k.Search, k.FilterBar, k.ClearFilters, k.Fullscreen},
-		{k.Panel5, k.Panel6, k.Panel7},
+		{k.Panel5, k.Panel6, k.Panel7, k.FocusDetails, k.FocusRelated, k.FocusDiscussion},
 		{k.Up, k.Down, k.Left, k.Right, k.Top, k.Bottom, k.HalfPageUp, k.HalfPageDown, k.NextPanel, k.PrevPanel},
 		{k.Share, k.ShareLink, k.OpenBrowser},
 		k.ShareFormats(),

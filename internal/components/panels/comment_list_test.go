@@ -73,7 +73,7 @@ func TestDetailViewScrollsToSelectedComment(t *testing.T) {
 	d.SetItem(item)
 	d.SetComments(5, numberedComments(10))
 	d, _ = d.Update(tea.KeyPressMsg{Code: tea.KeyTab})
-	if !d.commentFocused {
+	if !d.CommentFocused() {
 		t.Fatal("tab must focus the discussion")
 	}
 	for range 9 {

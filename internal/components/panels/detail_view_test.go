@@ -78,7 +78,7 @@ func TestWorkItemHeaderFollowsTheAzureDevOpsForm(t *testing.T) {
 	header := ansi.Strip(strings.Join(headerLines(detailFixture(160)), "\n"))
 	for _, want := range []string{"PRODUCT BACKLOG ITEM 2141", "Checkout: save card for later", "AR Ana Ruiz", "1 comment", "[checkout]",
 		"Edit e", "State s", "Assign a", "New task t", "Delete d", "State      ● Committed", "Reason     Commitment made by the team",
-		"Area       Fabrikam Fiber\\Web", "Iteration  Fabrikam Fiber\\Sprint 14", "Details   Discussion 1"} {
+		"Area       Fabrikam Fiber\\Web", "Iteration  Fabrikam Fiber\\Sprint 14", "1 Details   2 Related 1   3 Discussion 1"} {
 		if !strings.Contains(header, want) {
 			t.Errorf("header is missing %q:\n%s", want, header)
 		}
@@ -87,7 +87,7 @@ func TestWorkItemHeaderFollowsTheAzureDevOpsForm(t *testing.T) {
 
 func TestWorkItemTabUnderlineSitsUnderTheActiveTab(t *testing.T) {
 	d := detailFixture(160)
-	for _, tab := range []string{"Details", "Discussion 1"} {
+	for _, tab := range []string{"1 Details", "2 Related 1", "3 Discussion 1"} {
 		lines := headerLines(d)
 		band := []rune(ansi.Strip(lines[len(lines)-2]))
 		rule := []rune(ansi.Strip(lines[len(lines)-1]))
@@ -97,7 +97,7 @@ func TestWorkItemTabUnderlineSitsUnderTheActiveTab(t *testing.T) {
 		if under < 0 || len([]rune(string(rule)[:under])) != col || strings.Count(string(rule), "━") != len(tab) {
 			t.Fatalf("%s starts at column %d but the underline is %q", tab, col, string(rule))
 		}
-		d.commentFocused = true
+		d, _ = d.Update(press("tab"))
 	}
 }
 
@@ -137,7 +137,7 @@ func TestWorkItemViewOnlyReportsAFocusedComment(t *testing.T) {
 	if _, ok := d.FocusedComment(); ok {
 		t.Fatal("no comment is focused until Discussion is")
 	}
-	d, _ = d.Update(press("tab"))
+	d, _ = d.Update(press("3"))
 	if c, ok := d.FocusedComment(); !ok || c.ID != 1 {
 		t.Fatalf("got %+v, %v; want comment 1", c, ok)
 	}

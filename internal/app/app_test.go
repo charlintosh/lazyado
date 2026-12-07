@@ -144,7 +144,7 @@ func TestCommentEditTargetsDetailItem(t *testing.T) {
 		t.Fatal("quick search success should close the modal and open the detail view")
 	}
 	a, _ = step(t, a, commentsLoadedMsg{workItemID: other.ID, comments: []models.Comment{{ID: 7, Text: "hello", CreatedByID: "dana-id"}}})
-	a, _ = step(t, a, special(tea.KeyTab))
+	a, _ = step(t, a, press("3"))
 	a, msgs := step(t, a, press("e"))
 	edit, ok := find[panels.EditCommentMsg](msgs)
 	if !ok || edit.WorkItemID != other.ID {
@@ -438,7 +438,7 @@ func TestCommentsCanOnlyBeChangedByTheirAuthor(t *testing.T) {
 			item, _ := a.loadedItem(a.commentsFor)
 			a, _ = step(t, a, panels.ViewWorkItemMsg{Item: item})
 			a, _ = step(t, a, commentsLoadedMsg{workItemID: item.ID, comments: comments})
-			a, _ = step(t, a, special(tea.KeyTab))
+			a, _ = step(t, a, press("3"))
 			return a
 		},
 	}
@@ -505,7 +505,7 @@ func TestWorkItemViewLikesSomeoneElsesComment(t *testing.T) {
 	a, _ = step(t, a, tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
 	a, _ = step(t, a, modals.QuickSearchSuccessMsg{Item: &item})
 	a, _ = step(t, a, commentsLoadedMsg{workItemID: item.ID, comments: []models.Comment{{ID: 9, Text: "Looks right", CreatedBy: "Ben Okafor", CreatedByID: "ben"}}})
-	a, _ = step(t, a, special(tea.KeyTab))
+	a, _ = step(t, a, press("3"))
 	if out := ansi.Strip(a.render()); !strings.Contains(out, "╭─ BO Ben Okafor") || !strings.Contains(out, "╰─ y copy  + like") {
 		t.Fatalf("the focused comment must be a card offering a like:\n%s", out)
 	}

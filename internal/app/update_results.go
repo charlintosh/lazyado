@@ -152,7 +152,14 @@ func (a App) handlePanelIntent(msg tea.Msg) (App, tea.Cmd, bool) {
 		return a, openBrowserCmd(msg.Item.WebURL), true
 	case panels.ViewWorkItemMsg:
 		return a, a.openDetail(msg.Item), true
+	case panels.OpenRelatedWorkItemMsg:
+		return a, a.openRelated(msg.ID), true
+	case relatedFetchedMsg:
+		return a, a.relatedFetched(msg), true
 	case panels.CloseDetailViewMsg:
+		if cmd, ok := a.detailBack(); ok {
+			return a, cmd, true
+		}
 		a.viewMode = ViewMain
 		if a.detailFromPR {
 			a.viewMode = ViewPullRequest
@@ -298,8 +305,14 @@ func (a *App) loadedItem(id int) (models.WorkItem, bool) {
 
 func (a *App) openDetail(item models.WorkItem) tea.Cmd {
 	a.detailFromPR = a.reviewing()
+	a.detailTrail = nil
+	return a.showDetail(item)
+}
+
+func (a *App) showDetail(item models.WorkItem) tea.Cmd {
 	a.viewMode = ViewDetail
 	a.detailView.SetItem(&item)
+	a.detailView.SetBackTarget(a.backTarget())
 	cached, age, ok := a.comments.Lookup(item.ID)
 	if ok {
 		a.detailView.SetComments(item.ID, cached)
@@ -385,4 +398,62 @@ func (a *App) noticeTruncated(msg workItemsLoadedMsg) tea.Cmd {
 	}
 	a.truncatedFor = a.loadedQuery
 	return a.info(fmt.Sprintf("Showing the %d most recently changed work items. Narrow the filters to see older ones, or raise boards.max_work_items.", msg.limit))
+}
+
+func (a *App) openRelated(id int) tea.Cmd {
+	current := a.detailView.Item()
+	if current == nil {
+		return nil
+	}
+	if item, ok := a.loadedItem(id); ok {
+		a.detailTrail = append(a.detailTrail, *current)
+		return a.showDetail(item)
+	}
+	return fetchRelatedCmd(a.client, current.ID, id)
+}
+
+func (a *App) relatedFetched(msg relatedFetchedMsg) tea.Cmd {
+	current := a.detailView.Item()
+	if a.viewMode != ViewDetail || current == nil || current.ID != msg.from {
+		return nil
+	}
+	if msg.err != nil {
+		return a.notify(fmt.Sprintf("Couldn't open the related work item: %v", msg.err))
+	}
+	item := msg.item
+	item.Children = a.loadedChildren(item.ID)
+	a.detailTrail = append(a.detailTrail, *current)
+	return a.showDetail(item)
+}
+
+func (a *App) loadedChildren(id int) []*models.WorkItem {
+	var out []*models.WorkItem
+	for i := range a.workItems {
+		if a.workItems[i].ParentID == id {
+			out = append(out, &a.workItems[i])
+		}
+	}
+	return out
+}
+
+func (a *App) detailBack() (tea.Cmd, bool) {
+	n := len(a.detailTrail)
+	if n == 0 {
+		return nil, false
+	}
+	previous := a.detailTrail[n-1]
+	a.detailTrail = a.detailTrail[:n-1]
+	if loaded, ok := a.loadedItem(previous.ID); ok {
+		previous = loaded
+	}
+	return a.showDetail(previous), true
+}
+
+func (a *App) backTarget() string {
+	n := len(a.detailTrail)
+	if n == 0 {
+		return ""
+	}
+	prev := a.detailTrail[n-1]
+	return fmt.Sprintf("%s %d", prev.ShortType(), prev.ID)
 }

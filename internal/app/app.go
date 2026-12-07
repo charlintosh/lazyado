@@ -102,6 +102,7 @@ type App struct {
 	loadSeq         int
 	commentsFor     int
 	detailFromPR    bool
+	detailTrail     []models.WorkItem
 	initialLoadDone bool
 	splashSkipped   bool
 	throttleSeen    int
