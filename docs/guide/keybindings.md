@@ -65,6 +65,10 @@ Opened with `y`. Each format keeps its letter in every hub; a letter that doesn'
 | `r` | Run ID of a build |
 | `l` | Link to the selected job's logs |
 | `d` | Link to the pipeline or release pipeline |
+| `b` | A work item's description, or the focused comment's text, as Markdown |
+| `a` | A work item's acceptance criteria, as Markdown |
+| `s` | A bug's steps to reproduce, as Markdown |
+| `q` | The focused comment as a Markdown quote, with its author and date |
 | `j` / `k`, `enter` | Move, then copy the highlighted row |
 | `o` | Open the link in the browser |
 | `esc` | Close |
@@ -116,7 +120,7 @@ Backlogs, Boards and Sprints. See [Boards](boards.md) for details.
 | `s` | Change state |
 | `a` | Assign |
 | `c` | Add a comment |
-| `y` | Share: link, ID, `#mention`, `AB#` link, Markdown |
+| `y` | Share: link, ID, `#mention`, `AB#` link, Markdown, description (`b`), acceptance criteria (`a`), repro steps (`s`). In Discussion: the focused comment's text (`b`) or a quote (`q`) |
 
 ### Board and taskboard
 
@@ -136,7 +140,8 @@ Opened with `v`.
 | --- | ------ |
 | `Tab` | Switch between Details and Discussion |
 | `j` / `k` | Scroll, or move between comments |
-| `s` `a` `e` `t` `d` `c` `y` | Same as in the lists. With Discussion focused, `e` / `d` act on your selected comment and `+` likes someone else's. |
+| `s` `a` `e` `t` `d` `c` `y` | Same as in the lists. With Discussion focused, `e` / `d` act on your selected comment, `+` likes someone else's, and `y` copies the selected comment. |
+| `y` then `b` / `s` / `a` | Copy the description, repro steps or acceptance criteria as Markdown |
 | `esc` / `q` | Back to the hub |
 
 ## Files hub

@@ -42,12 +42,17 @@ The letter for a format is the same in every hub. Rows only appear when they app
 | `r` | Run ID | build runs |
 | `l` | Link to the selected job's logs | a run's Logs tab, with a job selected |
 | `d` | Link to the pipeline or release pipeline | build runs, releases |
+| `b` | Body as Markdown: the description, or a comment's text | work items with a description, the focused comment |
+| `a` | Acceptance criteria as Markdown | work items that have them |
+| `s` | Steps to reproduce as Markdown | bugs with repro steps |
+| `q` | Quote: the comment as a `>` blockquote with its author and date | the focused comment |
 
 Where to press `y`:
 
 | Hub | Shares |
 | --- | ------ |
 | Backlogs, Boards, Sprints, the work item form | The selected work item |
+| Discussion (`7`, or `Tab` in the form) | The focused comment, plus its work item's link, ID, mention and Markdown link |
 | Pull requests | The selected pull request |
 | Pull request review | Overview: the pull request. Files: the file, or the current line or selected lines |
 | Files | The selected file or folder, or the current line or selected lines in a file |

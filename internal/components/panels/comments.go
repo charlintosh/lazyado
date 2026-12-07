@@ -126,6 +126,13 @@ func (c *CommentsPanel) render() {
 	c.viewport.SetContent(content)
 }
 
+func (c CommentsPanel) FocusedComment() (models.Comment, bool) {
+	if !c.focused || c.loading {
+		return models.Comment{}, false
+	}
+	return c.thread.Selected()
+}
+
 func (c *CommentsPanel) KeyBindings() []key.Binding {
 	return c.thread.KeyBindings()
 }

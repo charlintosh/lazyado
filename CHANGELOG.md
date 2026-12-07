@@ -8,7 +8,14 @@ The format is based on "Keep a Changelog" and adheres to Semantic Versioning.
 
 ### Added
 
+- feat: the Share menu (`y`) copies a work item's content as Markdown: `b` the description, `a` the acceptance criteria, and `s` a bug's steps to reproduce. Each row appears only when the field has text, in the work item form and in the Backlogs, Boards and Sprints lists
+- feat: `y` on a focused comment in Discussion (`7`, or `Tab` in the work item form) shares that comment: `b` copies its text as Markdown, `q` copies it as a quote with its author and date, and the work item's link, ID, mention and Markdown link stay in the menu. The focused card's bottom edge and the status bar show `y copy`
+- feat: the Share menu groups its rows under headings: work item content under **Content**, and a comment's rows under **Comment** and its work item. A heading only appears when its group has rows
 - feat: bugs show a **Repro Steps** section in the work item form and the Details pane, read from Azure DevOps' *Repro Steps* field
+
+### Changed
+
+- feat: `Y` in the Share menu copies the link whenever one is on offer, even when another row comes first
 
 ## [v1.8.1] - 2026-11-26
 

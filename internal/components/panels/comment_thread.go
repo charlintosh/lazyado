@@ -71,19 +71,25 @@ func (t CommentThread) CanLike() bool {
 	return ok && t.me.Known() && !t.me.Owns(c)
 }
 
+func (t CommentThread) Selected() (models.Comment, bool) {
+	return t.selected()
+}
+
 func (t CommentThread) Actions() []key.Binding {
 	c, ok := t.selected()
-	switch {
-	case !ok:
+	if !ok {
 		return nil
-	case t.CanModify():
-		return []key.Binding{widgets.Relabel(t.keys.EditComment, "edit"), widgets.Relabel(t.keys.DeleteComment, "delete")}
-	case t.CanLike() && c.LikedByMe:
-		return []key.Binding{widgets.Relabel(t.keys.LikeComment, "unlike")}
-	case t.CanLike():
-		return []key.Binding{widgets.Relabel(t.keys.LikeComment, "like")}
 	}
-	return nil
+	actions := []key.Binding{widgets.Relabel(t.keys.Share, "copy")}
+	switch {
+	case t.CanModify():
+		return append(actions, widgets.Relabel(t.keys.EditComment, "edit"), widgets.Relabel(t.keys.DeleteComment, "delete"))
+	case t.CanLike() && c.LikedByMe:
+		return append(actions, widgets.Relabel(t.keys.LikeComment, "unlike"))
+	case t.CanLike():
+		return append(actions, widgets.Relabel(t.keys.LikeComment, "like"))
+	}
+	return actions
 }
 
 func (t CommentThread) like() tea.Cmd {

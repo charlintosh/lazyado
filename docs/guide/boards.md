@@ -53,7 +53,7 @@ Select an item, then:
 | `s` | Change state |
 | `a` | Assign to someone, or unassign |
 | `c` | Add a comment |
-| `y` | [Share](sharing.md): copy the link, ID, `#mention`, `AB#` GitHub link or a Markdown link (`Y` copies the link right away) |
+| `y` | [Share](sharing.md): copy the link, ID, `#mention`, `AB#` GitHub link, a Markdown link, or the [description, repro steps or acceptance criteria](#copying-a-work-items-content) (`Y` copies the link right away) |
 | `h` / `l` | Collapse / expand an item's child tasks |
 
 On wide terminals a side pane shows the selected item: `6` for **Details**, `7` for **Discussion**, and `5` returns to the grid or board.
@@ -86,6 +86,18 @@ Descriptions and comments are rendered as Markdown (headings, lists, code blocks
 | `j` / `k` | Scroll, or move between comments in Discussion |
 | `esc` / `q` | Back to the hub |
 
+### Copying a work item's content
+
+`y` opens the [Share menu](sharing.md). Besides links and IDs, it copies the item's text as Markdown, ready to paste into a pull request, a chat or a document:
+
+| Key after `y` | Copies | Offered when |
+| --- | --- | --- |
+| `b` | Description | the item has one |
+| `s` | Steps to reproduce | a bug has repro steps |
+| `a` | Acceptance criteria | the item has them |
+
+The same letters work from the Backlogs, Boards and Sprints lists, without opening the form.
+
 ## Discussion and comments
 
 `c` adds a comment. Type `@` to mention a team member: pick with `↑` / `↓` and press `enter` or `Tab`, then `Ctrl+s` to post.
@@ -100,9 +112,12 @@ With Discussion focused (`7`, or `Tab` in the form), `j` / `k` move between comm
 | --- | ------ | -- |
 | `e` | Edit | your comments |
 | `d` | Delete (asks first) | your comments |
+| `y` | Copy: the comment's text or a quote, or the work item's link | every comment |
 | `+` | Like or unlike | other people's comments |
 
 Likes show as `♥ 2`, or `♥ 2 · you` when one of them is yours. On anyone else's comment, `e` and `d` show a notice instead. See [Who you are](configuration.md#who-you-are).
+
+`y` on a focused comment opens the Share menu for that comment: `b` copies its text as Markdown, and `q` copies it as a quote, with the author and date, ready to paste into a reply. The work item's link, ID, mention and Markdown link stay in the menu, and `Y` still copies the link. With Details focused, `y` shares the work item again.
 
 ## Moving cards
 

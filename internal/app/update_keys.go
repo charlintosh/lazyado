@@ -290,11 +290,28 @@ func (a *App) runAction(action itemAction, item models.WorkItem) tea.Cmd {
 	case actionDelete:
 		return a.openModal(modals.NewDeleteWorkItemModal(a.env(), item))
 	case actionShare:
-		return a.share(share.WorkItem(item), false)
+		return a.share(a.workItemShareTarget(item), false)
 	case actionShareLink:
 		return a.share(share.WorkItem(item), true)
 	}
 	return nil
+}
+
+func (a *App) workItemShareTarget(item models.WorkItem) share.Target {
+	if c, ok := a.focusedComment(item.ID); ok {
+		return share.Comment(item, c)
+	}
+	return share.WorkItem(item)
+}
+
+func (a *App) focusedComment(workItemID int) (models.Comment, bool) {
+	switch {
+	case a.viewMode == ViewDetail:
+		return a.detailView.FocusedComment()
+	case a.activePanel == PanelComments && a.commentsPanel.WorkItemID() == workItemID:
+		return a.commentsPanel.FocusedComment()
+	}
+	return models.Comment{}, false
 }
 
 func (a *App) actionFor(msg tea.KeyPressMsg) itemAction {

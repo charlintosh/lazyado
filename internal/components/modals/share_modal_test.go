@@ -84,3 +84,62 @@ func TestShareModalPreviewsMultiLineSnippets(t *testing.T) {
 		t.Fatalf("the snippet must preview its first line and size:\n%s", out)
 	}
 }
+
+func TestShareModalContentLettersCopyTheField(t *testing.T) {
+	item := models.WorkItem{
+		ID: 1060, Title: "Address form", Type: models.WorkItemTypeBug, WebURL: shareURL,
+		Description: "Apartment number is lost", ReproSteps: "1. Open checkout", AcceptanceCriteria: "- Keep it",
+	}
+	cases := map[rune]string{'b': "Apartment number is lost", 's': "1. Open checkout", 'a': "- Keep it"}
+	for letter, want := range cases {
+		_, msg := keyPress(NewShareModal(testEnv(), share.WorkItem(item)), letter, 0)
+		if c := copied(t, msg); c.Text != want {
+			t.Errorf("%c copied %q, want %q", letter, c.Text, want)
+		}
+	}
+	out := ansi.Strip(NewShareModal(testEnv(), share.WorkItem(item)).View())
+	for _, want := range []string{"b  Description", "s  Steps to reproduce", "a  Acceptance criteria"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("share menu is missing %q:\n%s", want, out)
+		}
+	}
+}
+
+func TestShareModalQuotesAComment(t *testing.T) {
+	target := share.Comment(models.WorkItem{ID: 1060, WebURL: shareURL}, models.Comment{Format: "markdown", Text: "Looks right", CreatedBy: "Ben Okafor"})
+	_, msg := keyPress(NewShareModal(testEnv(), target), 'q', 0)
+	if c := copied(t, msg); !strings.HasPrefix(c.Text, "> **Ben Okafor**") || !strings.HasSuffix(c.Text, "> Looks right") {
+		t.Errorf("q copied %q", c.Text)
+	}
+	if _, msg := keyPress(NewShareModal(testEnv(), target), 'Y', 0); copied(t, msg).Text != shareURL {
+		t.Error("Y must still copy the work item link")
+	}
+}
+
+func TestShareModalGroupsOnlyShowWhenTheyHaveRows(t *testing.T) {
+	if out := ansi.Strip(NewShareModal(testEnv(), shareTarget()).View()); strings.Contains(out, "Content ─") {
+		t.Fatalf("a work item without text must not show the Content group:\n%s", out)
+	}
+	item := models.WorkItem{ID: 1060, Title: "Address form", Type: models.WorkItemTypeBug, WebURL: shareURL, Description: "Lost"}
+	out := ansi.Strip(NewShareModal(testEnv(), share.WorkItem(item)).View())
+	if !strings.Contains(out, "Content ─") || strings.Index(out, "t  Title and link") > strings.Index(out, "Content ─") {
+		t.Fatalf("the description must sit under a Content heading after the links:\n%s", out)
+	}
+	comment := share.Comment(item, models.Comment{Format: "markdown", Text: "Looks right", CreatedBy: "Ben Okafor"})
+	out = ansi.Strip(NewShareModal(testEnv(), comment).View())
+	if !strings.Contains(out, "Comment ─") || !strings.Contains(out, "Bug 1060 ─") {
+		t.Fatalf("a comment's menu must group the comment and its work item:\n%s", out)
+	}
+}
+
+func TestShareModalCursorSkipsGroupHeadings(t *testing.T) {
+	item := models.WorkItem{ID: 1060, Title: "Address form", Type: models.WorkItemTypeBug, WebURL: shareURL, Description: "Lost"}
+	var m Modal = NewShareModal(testEnv(), share.WorkItem(item))
+	for range 6 {
+		m, _ = keyPress(m, tea.KeyDown, 0)
+	}
+	_, msg := keyPress(m, tea.KeyEnter, 0)
+	if c := copied(t, msg); c.Text != "Lost" {
+		t.Fatalf("the row after the links must be the description, got %+v", c)
+	}
+}

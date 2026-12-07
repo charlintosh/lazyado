@@ -2,7 +2,6 @@ package modals
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"charm.land/bubbles/v2/key"
@@ -13,12 +12,15 @@ import (
 	"github.com/charlintosh/lazyado/internal/keys"
 	"github.com/charlintosh/lazyado/internal/share"
 	"github.com/charlintosh/lazyado/internal/styles"
+	"github.com/charmbracelet/x/ansi"
 )
 
 type CopyRequestMsg struct {
 	Text   string
 	Notice string
 }
+
+const shareCursor = "› "
 
 type OpenURLRequestMsg struct {
 	URL string
@@ -54,14 +56,30 @@ func ShareFormatKey(k keys.KeyMap, kind share.Kind) key.Binding {
 		return k.ShareFormatLogs
 	case share.PipelineLink:
 		return k.ShareFormatPipeline
+	case share.Body:
+		return k.ShareFormatBody
+	case share.Criteria:
+		return k.ShareFormatCriteria
+	case share.ReproSteps:
+		return k.ShareFormatRepro
+	case share.Quote:
+		return k.ShareFormatQuote
 	}
 	return k.ShareFormatLink
 }
 
 type ShareModal struct {
-	choice ChoiceModal
-	target share.Target
-	keys   keys.KeyMap
+	env        Env
+	target     share.Target
+	keys       keys.KeyMap
+	cursor     int
+	offset     int
+	labelWidth int
+}
+
+type shareLine struct {
+	heading string
+	option  int
 }
 
 func NewShareModal(env Env, t share.Target) ShareModal {
@@ -69,30 +87,7 @@ func NewShareModal(env Env, t share.Target) ShareModal {
 	for _, o := range t.Options {
 		labelWidth = max(labelWidth, lipgloss.Width(o.Label))
 	}
-	options := make([]widgets.Option, len(t.Options))
-	for i, o := range t.Options {
-		letter := ShareFormatKey(env.Keys, o.Kind).Help().Key
-		options[i] = widgets.Option{
-			Label:  fmt.Sprintf("%s  %-*s", letter, labelWidth, o.Label),
-			Value:  strconv.Itoa(i),
-			Detail: preview(o.Text),
-		}
-	}
-	k := env.Keys
-	choice := newChoiceModal(env, choiceSpec{
-		title:    "Share",
-		subtitle: t.Subject,
-		action:   "copy",
-		options:  options,
-		width:    styles.ModalWidthPR,
-		rows:     len(options),
-		hints:    []key.Binding{widgets.Relabel(k.ShareLink, "copy link"), k.OpenBrowser},
-		choose: func(o widgets.Option) tea.Msg {
-			i, _ := strconv.Atoi(o.Value)
-			return ShareCopy(t, t.Options[i])
-		},
-	})
-	return ShareModal{choice: choice, target: t, keys: env.Keys}
+	return ShareModal{env: env, target: t, keys: env.Keys, labelWidth: labelWidth}
 }
 
 func preview(text string) string {
@@ -103,24 +98,33 @@ func preview(text string) string {
 	return first
 }
 
-func (m ShareModal) Init() tea.Cmd { return m.choice.Init() }
+func (m ShareModal) Init() tea.Cmd { return nil }
 
 func (m ShareModal) Update(msg tea.Msg) (Modal, tea.Cmd) {
-	if k, ok := msg.(tea.KeyPressMsg); ok {
-		if cmd, handled := m.handleKey(k); handled {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.env = m.env.resized(msg)
+		m.reveal()
+	case tea.KeyPressMsg:
+		if cmd, handled := m.handleKey(msg); handled {
 			return m, cmd
 		}
+		if m.move(msg) {
+			m.reveal()
+		}
 	}
-	next, cmd := m.choice.Update(msg)
-	if c, ok := next.(ChoiceModal); ok {
-		m.choice = c
-		return m, cmd
-	}
-	return next, cmd
+	return m, nil
 }
 
 func (m ShareModal) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	switch {
+	case key.Matches(msg, m.keys.Back):
+		return closeModal, true
+	case key.Matches(msg, m.keys.Select):
+		if m.cursor < len(m.target.Options) {
+			return send(ShareCopy(m.target, m.target.Options[m.cursor])), true
+		}
+		return nil, true
 	case key.Matches(msg, m.keys.ShareLink):
 		if o, ok := m.target.Default(); ok {
 			return send(ShareCopy(m.target, o)), true
@@ -140,7 +144,127 @@ func (m ShareModal) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	return nil, false
 }
 
-func (m ShareModal) View() string { return m.choice.View() }
+func (m *ShareModal) move(msg tea.KeyPressMsg) bool {
+	last := len(m.target.Options) - 1
+	switch {
+	case key.Matches(msg, m.keys.PickerUp), key.Matches(msg, m.keys.Up):
+		m.cursor = max(m.cursor-1, 0)
+	case key.Matches(msg, m.keys.PickerDown), key.Matches(msg, m.keys.Down):
+		m.cursor = max(min(m.cursor+1, last), 0)
+	case key.Matches(msg, m.keys.Top):
+		m.cursor = 0
+	case key.Matches(msg, m.keys.Bottom):
+		m.cursor = max(last, 0)
+	default:
+		return false
+	}
+	return true
+}
+
+func (m ShareModal) lines() []shareLine {
+	var out []shareLine
+	group := ""
+	for i, o := range m.target.Options {
+		if o.Group != group && o.Group != "" {
+			if len(out) > 0 {
+				out = append(out, shareLine{option: -1})
+			}
+			out = append(out, shareLine{heading: o.Group, option: -1})
+		}
+		group = o.Group
+		out = append(out, shareLine{option: i})
+	}
+	return out
+}
+
+func (m ShareModal) cursorLine(lines []shareLine) int {
+	for i, l := range lines {
+		if l.option == m.cursor {
+			return i
+		}
+	}
+	return 0
+}
+
+func (m ShareModal) visibleRows() int {
+	return max(widgets.DialogBodyHeight(m.env.Height, true), 1)
+}
+
+func (m *ShareModal) reveal() {
+	lines := m.lines()
+	at, rows := m.cursorLine(lines), m.visibleRows()
+	top := at
+	for top > 0 && lines[top-1].option < 0 {
+		top--
+	}
+	if top < m.offset {
+		m.offset = top
+	}
+	if at >= m.offset+rows {
+		m.offset = at - rows + 1
+	}
+	m.offset = max(min(m.offset, len(lines)-rows), 0)
+}
+
+func (m ShareModal) width() int {
+	return widgets.DialogWidth(styles.ModalWidthPR, m.env.Width)
+}
+
+func (m ShareModal) View() string {
+	inner := widgets.DialogInnerWidth(m.width())
+	lines := m.lines()
+	end := min(m.offset+m.visibleRows(), len(lines))
+	rendered := make([]string, 0, end-m.offset)
+	for _, l := range lines[m.offset:end] {
+		switch {
+		case l.heading != "":
+			rendered = append(rendered, shareHeading(l.heading, inner))
+			continue
+		case l.option < 0:
+			rendered = append(rendered, "")
+			continue
+		}
+		rendered = append(rendered, m.optionRow(l.option, inner))
+	}
+	k := m.keys
+	footer := widgets.Hints(inner,
+		widgets.Combine("move", k.PickerUp, k.PickerDown),
+		widgets.Relabel(k.Select, "copy"),
+		widgets.Relabel(k.ShareLink, "copy link"),
+		k.OpenBrowser,
+		widgets.Relabel(k.Back, "close"),
+	)
+	return widgets.Dialog{
+		Title:    "Share",
+		Subtitle: m.target.Subject,
+		Body:     strings.Join(rendered, "\n"),
+		Footer:   footer,
+		Width:    m.width(),
+	}.View()
+}
+
+func shareHeading(name string, width int) string {
+	label := lipgloss.NewStyle().Foreground(styles.ColorTextMuted).Render(name + " ")
+	rule := lipgloss.NewStyle().Foreground(styles.ColorBorder).Render(strings.Repeat("─", max(width-lipgloss.Width(label), 0)))
+	return label + rule
+}
+
+func (m ShareModal) optionRow(i, width int) string {
+	o := m.target.Options[i]
+	base := lipgloss.NewStyle().Foreground(styles.ColorLight)
+	cursor := "  "
+	if i == m.cursor {
+		base = base.Background(styles.ColorHighlight).Foreground(styles.ColorText).Bold(true)
+		cursor = shareCursor
+	}
+	letter := base.Foreground(styles.ColorPrimary).Render(ShareFormatKey(m.keys, o.Kind).Help().Key)
+	label := base.Render(fmt.Sprintf("  %-*s ", m.labelWidth, o.Label))
+	line := base.Render(cursor) + letter + label
+	if detail := preview(o.Text); detail != "" {
+		line += base.Foreground(styles.ColorTextMuted).Bold(false).Render(" " + detail)
+	}
+	return base.Inline(true).Width(width).MaxWidth(width).Render(ansi.Truncate(line, width, "…"))
+}
 
 type ClipboardModal struct {
 	env      Env

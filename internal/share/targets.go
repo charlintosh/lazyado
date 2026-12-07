@@ -10,10 +10,7 @@ import (
 
 func WorkItem(item models.WorkItem) Target {
 	id := strconv.Itoa(item.ID)
-	kind := string(item.Type)
-	if kind == "" {
-		kind = "Work item"
-	}
+	kind := workItemKind(item)
 	return newTarget("work item "+id, fmt.Sprintf("%s %s · %s", kind, id, item.Title)).
 		add(Link, "Link", item.WebURL).
 		add(ID, "ID", id).
@@ -21,6 +18,10 @@ func WorkItem(item models.WorkItem) Target {
 		add(GitHub, "GitHub commit link", "AB#"+id).
 		add(Markdown, "Markdown link", markdownLink(id+" "+item.Title, item.WebURL)).
 		add(Title, "Title and link", titled(fmt.Sprintf("%s %s: %s", kind, id, item.Title), item.WebURL)).
+		section(ContentGroup).
+		add(Body, "Description", richText(item.DescriptionHTML, item.Description)).
+		add(ReproSteps, "Steps to reproduce", richText(item.ReproStepsHTML, item.ReproSteps)).
+		add(Criteria, "Acceptance criteria", richText(item.AcceptanceCriteriaHTML, item.AcceptanceCriteria)).
 		build()
 }
 

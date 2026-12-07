@@ -130,6 +130,10 @@ type KeyMap struct {
 	ShareFormatRunID     key.Binding
 	ShareFormatLogs      key.Binding
 	ShareFormatPipeline  key.Binding
+	ShareFormatBody      key.Binding
+	ShareFormatCriteria  key.Binding
+	ShareFormatRepro     key.Binding
+	ShareFormatQuote     key.Binding
 }
 
 // DefaultKeyMap returns the default key bindings
@@ -564,6 +568,10 @@ func DefaultKeyMap() KeyMap {
 		ShareFormatRunID:     shareFormat("r", "run ID"),
 		ShareFormatLogs:      shareFormat("l", "job logs link"),
 		ShareFormatPipeline:  shareFormat("d", "pipeline link"),
+		ShareFormatBody:      shareFormat("b", "description or comment text"),
+		ShareFormatCriteria:  shareFormat("a", "acceptance criteria"),
+		ShareFormatRepro:     shareFormat("s", "steps to reproduce"),
+		ShareFormatQuote:     shareFormat("q", "comment as a quote"),
 	}
 }
 
@@ -576,6 +584,7 @@ func (k KeyMap) ShareFormats() []key.Binding {
 		k.ShareFormatLink, k.ShareFormatPermalink, k.ShareFormatID, k.ShareFormatName, k.ShareFormatPath,
 		k.ShareFormatSnippet, k.ShareFormatMarkdown, k.ShareFormatTitle, k.ShareFormatMention,
 		k.ShareFormatGitHub, k.ShareFormatRunID, k.ShareFormatLogs, k.ShareFormatPipeline,
+		k.ShareFormatBody, k.ShareFormatCriteria, k.ShareFormatRepro, k.ShareFormatQuote,
 	}
 }
 

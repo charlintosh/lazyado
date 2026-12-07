@@ -114,6 +114,13 @@ func (d DetailView) Item() *models.WorkItem { return d.item }
 
 func (d DetailView) CommentFocused() bool { return d.commentFocused }
 
+func (d DetailView) FocusedComment() (models.Comment, bool) {
+	if !d.commentFocused {
+		return models.Comment{}, false
+	}
+	return d.thread.Selected()
+}
+
 func (d DetailView) Loading() bool { return d.loading }
 
 func (d DetailView) stacked() bool {

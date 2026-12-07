@@ -131,3 +131,14 @@ func TestWorkItemViewShowsReproStepsBeforeAcceptanceCriteria(t *testing.T) {
 		t.Fatalf("want a Repro Steps section before Acceptance Criteria:\n%s", out)
 	}
 }
+
+func TestWorkItemViewOnlyReportsAFocusedComment(t *testing.T) {
+	d := detailFixture(140)
+	if _, ok := d.FocusedComment(); ok {
+		t.Fatal("no comment is focused until Discussion is")
+	}
+	d, _ = d.Update(press("tab"))
+	if c, ok := d.FocusedComment(); !ok || c.ID != 1 {
+		t.Fatalf("got %+v, %v; want comment 1", c, ok)
+	}
+}

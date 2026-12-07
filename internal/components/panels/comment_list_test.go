@@ -190,7 +190,7 @@ func TestCommentThreadLikesOnlyOtherPeoplesComments(t *testing.T) {
 	if msg, ok := cmd().(LikeCommentMsg); !ok || !msg.Like || msg.WorkItemID != 42 || msg.Comment.ID != 2 {
 		t.Fatalf("got %#v, want a like of comment 2 on work item 42", cmd())
 	}
-	if out := ansi.Strip(mustRender(thread)); !strings.Contains(out, "╰─ + like") {
+	if out := ansi.Strip(mustRender(thread)); !strings.Contains(out, "╰─ y copy  + like") {
 		t.Fatalf("the focused comment must offer a like:\n%s", out)
 	}
 	thread, _ = thread.Update(press("j"))

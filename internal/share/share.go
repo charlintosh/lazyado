@@ -21,12 +21,17 @@ const (
 	RunID
 	Logs
 	PipelineLink
+	Body
+	Criteria
+	ReproSteps
+	Quote
 )
 
 type Option struct {
 	Kind  Kind
 	Label string
 	Text  string
+	Group string
 }
 
 type Target struct {
@@ -49,6 +54,9 @@ func (t Target) Find(kind Kind) (Option, bool) {
 }
 
 func (t Target) Default() (Option, bool) {
+	if o, ok := t.Find(Link); ok {
+		return o, true
+	}
 	if t.Empty() {
 		return Option{}, false
 	}
@@ -64,6 +72,7 @@ func (t Target) Notice(o Option) string {
 
 type builder struct {
 	target Target
+	group  string
 }
 
 func newTarget(noun, subject string) *builder {
@@ -72,8 +81,13 @@ func newTarget(noun, subject string) *builder {
 
 func (b *builder) add(kind Kind, label, text string) *builder {
 	if strings.TrimSpace(text) != "" {
-		b.target.Options = append(b.target.Options, Option{Kind: kind, Label: label, Text: text})
+		b.target.Options = append(b.target.Options, Option{Kind: kind, Label: label, Text: text, Group: b.group})
 	}
+	return b
+}
+
+func (b *builder) section(name string) *builder {
+	b.group = name
 	return b
 }
 

@@ -506,7 +506,7 @@ func TestWorkItemViewLikesSomeoneElsesComment(t *testing.T) {
 	a, _ = step(t, a, modals.QuickSearchSuccessMsg{Item: &item})
 	a, _ = step(t, a, commentsLoadedMsg{workItemID: item.ID, comments: []models.Comment{{ID: 9, Text: "Looks right", CreatedBy: "Ben Okafor", CreatedByID: "ben"}}})
 	a, _ = step(t, a, special(tea.KeyTab))
-	if out := ansi.Strip(a.render()); !strings.Contains(out, "╭─ BO Ben Okafor") || !strings.Contains(out, "╰─ + like") {
+	if out := ansi.Strip(a.render()); !strings.Contains(out, "╭─ BO Ben Okafor") || !strings.Contains(out, "╰─ y copy  + like") {
 		t.Fatalf("the focused comment must be a card offering a like:\n%s", out)
 	}
 	a, msgs := step(t, a, press("+"))
