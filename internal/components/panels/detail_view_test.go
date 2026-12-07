@@ -116,3 +116,18 @@ func TestWorkItemHeaderStacksTheBandWhenNarrow(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkItemViewShowsReproStepsBeforeAcceptanceCriteria(t *testing.T) {
+	d := NewDetailView(styles.DefaultStyles(), keys.DefaultKeyMap())
+	d.SetSize(140, 60)
+	d.SetItem(&models.WorkItem{
+		ID: 1060, Title: "Address form drops apartment number", Type: models.WorkItemTypeBug,
+		ReproStepsHTML: "<ol><li>Open checkout</li></ol>", ReproSteps: "Open checkout",
+		AcceptanceCriteria: "The apartment number is kept",
+	})
+	out := ansi.Strip(d.View())
+	repro, criteria := strings.Index(out, "Repro Steps"), strings.Index(out, "Acceptance Criteria")
+	if repro < 0 || criteria < repro || !strings.Contains(out, "Open checkout") {
+		t.Fatalf("want a Repro Steps section before Acceptance Criteria:\n%s", out)
+	}
+}

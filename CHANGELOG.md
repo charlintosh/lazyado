@@ -6,6 +6,10 @@ The format is based on "Keep a Changelog" and adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- feat: bugs show a **Repro Steps** section in the work item form and the Details pane, read from Azure DevOps' *Repro Steps* field
+
 ## [v1.8.1] - 2026-11-26
 
 Quality gates release: golangci-lint in CI instead of the retired Go Report Card, Husky-style git hooks that lint before every commit and lint and test before every push, and releases that publish nothing unless lint and tests pass.

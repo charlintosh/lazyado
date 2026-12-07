@@ -57,6 +57,7 @@ type workItemFields struct {
 	AreaPath           string    `json:"System.AreaPath"`
 	Description        string    `json:"System.Description"`
 	AcceptanceCriteria string    `json:"Microsoft.VSTS.Common.AcceptanceCriteria"`
+	ReproSteps         string    `json:"Microsoft.VSTS.TCM.ReproSteps"`
 	Tags               string    `json:"System.Tags"`
 	Parent             int       `json:"System.Parent"`
 	Priority           int       `json:"Microsoft.VSTS.Common.Priority"`
@@ -73,7 +74,7 @@ func escapeWIQL(s string) string {
 
 const (
 	workItemsBatch     = 200
-	workItemListFields = "System.Id,System.Title,System.State,System.Reason,System.WorkItemType,System.AssignedTo,System.IterationPath,System.AreaPath,System.Description,Microsoft.VSTS.Common.AcceptanceCriteria,System.Tags,System.Parent,Microsoft.VSTS.Common.Priority,Microsoft.VSTS.Scheduling.Effort,System.CreatedDate,System.ChangedDate"
+	workItemListFields = "System.Id,System.Title,System.State,System.Reason,System.WorkItemType,System.AssignedTo,System.IterationPath,System.AreaPath,System.Description,Microsoft.VSTS.Common.AcceptanceCriteria,Microsoft.VSTS.TCM.ReproSteps,System.Tags,System.Parent,Microsoft.VSTS.Common.Priority,Microsoft.VSTS.Scheduling.Effort,System.CreatedDate,System.ChangedDate"
 	workItemTitleOnly  = "System.Id,System.Title"
 )
 
@@ -278,6 +279,8 @@ func (c *Client) convertWorkItem(item workItemAPIItem) models.WorkItem {
 		DescriptionHTML:        item.Fields.Description,
 		AcceptanceCriteria:     stripHTML(item.Fields.AcceptanceCriteria),
 		AcceptanceCriteriaHTML: item.Fields.AcceptanceCriteria,
+		ReproSteps:             stripHTML(item.Fields.ReproSteps),
+		ReproStepsHTML:         item.Fields.ReproSteps,
 		ParentID:               item.Fields.Parent,
 		Priority:               item.Fields.Priority,
 		Effort:                 item.Fields.Effort,

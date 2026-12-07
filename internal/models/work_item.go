@@ -65,6 +65,8 @@ type WorkItem struct {
 	DescriptionHTML        string        `json:"descriptionHTML,omitempty"`
 	AcceptanceCriteria     string        `json:"acceptanceCriteria"`
 	AcceptanceCriteriaHTML string        `json:"acceptanceCriteriaHTML,omitempty"`
+	ReproSteps             string        `json:"reproSteps,omitempty"`
+	ReproStepsHTML         string        `json:"reproStepsHTML,omitempty"`
 	Tags                   []string      `json:"tags"`
 	ParentID               int           `json:"parentId"`
 	ParentTitle            string        `json:"parentTitle"`

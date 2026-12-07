@@ -242,6 +242,10 @@ func keyLabel(b key.Binding) string {
 func (d *DetailView) mainColumn(width int, extra []string) string {
 	reading := min(max(width, styles.DetailWrapMinWidth), styles.DetailReadingWidth)
 	sections := []string{formSection(formHeading("Description", false), "", d.descriptionBody(reading), width, false)}
+	if d.item.ReproSteps != "" {
+		steps := components.RenderHTML(d.item.ReproStepsHTML, d.item.ReproSteps, reading)
+		sections = append(sections, formSection(formHeading("Repro Steps", false), "", steps, width, false))
+	}
 	if d.item.AcceptanceCriteria != "" {
 		criteria := components.RenderHTML(d.item.AcceptanceCriteriaHTML, d.item.AcceptanceCriteria, reading)
 		sections = append(sections, formSection(formHeading("Acceptance Criteria", false), "", criteria, width, false))

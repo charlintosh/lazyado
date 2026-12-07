@@ -114,6 +114,10 @@ func (d *DetailsPanel) buildContent(width int) string {
 		sections = append(sections, Heading("Description")+"\n"+
 			components.RenderHTML(d.item.DescriptionHTML, d.item.Description, width))
 	}
+	if d.item.ReproSteps != "" {
+		sections = append(sections, Heading("Repro Steps")+"\n"+
+			components.RenderHTML(d.item.ReproStepsHTML, d.item.ReproSteps, width))
+	}
 	if d.item.AcceptanceCriteria != "" {
 		sections = append(sections, Heading("Acceptance Criteria")+"\n"+
 			components.RenderHTML(d.item.AcceptanceCriteriaHTML, d.item.AcceptanceCriteria, width))

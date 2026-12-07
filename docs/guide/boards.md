@@ -76,7 +76,7 @@ Your changes update the item in place as soon as Azure DevOps saves them, withou
 
 - a header with the type, ID, title, assignee, comment count and tags, with the item actions on the right;
 - a *State · Reason · Area · Iteration* band, with the **Details** / **Discussion** tabs;
-- **Description**, **Acceptance Criteria** and **Discussion** on the left, and **Planning** and **Related work** on the right. Under 100 columns these stack.
+- **Description**, **Repro Steps** (bugs), **Acceptance Criteria** and **Discussion** on the left, and **Planning** and **Related work** on the right. Under 100 columns these stack.
 
 Descriptions and comments are rendered as Markdown (headings, lists, code blocks, tables and links). The form supports the same actions as the lists: `s`, `a`, `e`, `t`, `d`, `c` and `y`. It refreshes in place after a change and closes if the item is deleted.
 
