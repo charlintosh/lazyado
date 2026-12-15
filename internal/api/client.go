@@ -65,6 +65,12 @@ func newTransport() http.RoundTripper {
 	return t
 }
 
+func (c *Client) WithTransport(rt http.RoundTripper) *Client {
+	cp := *c
+	cp.httpClient = &http.Client{Timeout: c.httpClient.Timeout, Transport: rt}
+	return &cp
+}
+
 func (c *Client) WithContext(ctx context.Context) *Client {
 	cp := *c
 	cp.ctx = ctx

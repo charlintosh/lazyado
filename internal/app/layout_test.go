@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -63,6 +64,17 @@ func sampleWorkItems() []models.WorkItem {
 	return items
 }
 
+type pendingTransport struct{}
+
+func (pendingTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	<-r.Context().Done()
+	return nil, r.Context().Err()
+}
+
+func offlineClient() *api.Client {
+	return api.NewClient(&config.Config{Organization: "acme", Project: "storefront", Team: "Storefront Team"}).WithTransport(pendingTransport{})
+}
+
 func newTestApp(t testing.TB, width, height int) App {
 	t.Helper()
 	return newTestAppAs(t, width, height, models.Identity{})
@@ -71,7 +83,7 @@ func newTestApp(t testing.TB, width, height int) App {
 func newTestAppAs(t testing.TB, width, height int, me models.Identity) App {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
-	client := api.NewClient(&config.Config{Organization: "acme", Project: "storefront", Team: "Storefront Team"})
+	client := offlineClient()
 	var m tea.Model = NewApp(client, models.DiffLimits{})
 	m, _ = m.Update(tea.WindowSizeMsg{Width: width, Height: height})
 	m, _ = m.Update(dataLoadedMsg{

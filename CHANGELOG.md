@@ -21,6 +21,7 @@ Iteration release: move any work item to another iteration from its edit form.
 ### Fixed
 
 - test: the pipeline runs-list test no longer fails in the hours after midnight (18a054f)
+- test: the app tests no longer reach the network. Their API client's requests stay pending, so the file finder tests no longer fail on CI runners where Azure DevOps answers quickly
 
 ## [v1.9.0] - 2026-12-07
 
