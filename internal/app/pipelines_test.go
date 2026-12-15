@@ -14,6 +14,8 @@ import (
 
 func sampleRuns() []models.PipelineRun {
 	now := time.Now()
+	y, m, d := now.Date()
+	yesterday := now.Sub(time.Date(y, m, d-1, 12, 0, 0, 0, time.Local))
 	run := func(id int, number, pipeline string, pid int, status, result, ref, message string, ago time.Duration) models.PipelineRun {
 		r := models.PipelineRun{
 			ID: id, Number: number, PipelineID: pid, PipelineName: pipeline, PipelineFolder: `\CI`, Status: status, Result: result,
@@ -29,7 +31,7 @@ func sampleRuns() []models.PipelineRun {
 		run(812, "20261117.6", "storefront-web-ci", 7, "inProgress", "", "refs/heads/feature/1043-guest-checkout", "Add guest checkout feature flag", 3*time.Minute),
 		run(811, "20261117.3", "payments-api-ci", 9, "completed", "succeeded", "refs/pull/4831/merge", "Retry idempotency key on 409", 9*time.Minute),
 		run(805, "20261117.1", "nightly-e2e", 11, "completed", "failed", "refs/heads/main", "", time.Hour),
-		run(799, "20261116.9", "storefront-web-ci", 7, "completed", "canceled", "refs/heads/main", "Rework header nav", 26*time.Hour),
+		run(799, "20261116.9", "storefront-web-ci", 7, "completed", "canceled", "refs/heads/main", "Rework header nav", yesterday),
 	}
 }
 

@@ -6,6 +6,22 @@ The format is based on "Keep a Changelog" and adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+## [v1.10.0] - 2026-12-15
+
+Iteration release: move any work item to another iteration from its edit form.
+
+### Added
+
+- feat: the edit form (`e`) for PBIs, bugs, features and tasks has an **Iteration** dropdown of the team's iterations, with the current one marked *(current)*. Type to filter, `↑` / `↓` to choose, `Ctrl+s` to save; only a changed iteration is sent to Azure DevOps, and an item in an iteration outside the team's list keeps it (18a054f)
+
+### Changed
+
+- feat: the create forms' *Sprint* picker is now labelled **Iteration**, matching the work item form (18a054f)
+
+### Fixed
+
+- test: the pipeline runs-list test no longer fails in the hours after midnight (18a054f)
+
 ## [v1.9.0] - 2026-12-07
 
 Copy and follow release: the Share menu copies a work item's description, acceptance criteria and repro steps, and any comment, as Markdown, grouped under headings; the work item form gets number-key areas (`1` Details, `2` Related Work, `3` Discussion) and opens related items with a back trail; bugs show their repro steps.

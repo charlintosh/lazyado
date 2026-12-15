@@ -166,15 +166,15 @@ func assignWorkItemCmd(client *api.Client, id int, email, name string) tea.Cmd {
 	})
 }
 
-func updateTaskCmd(client *api.Client, id int, title, description string) tea.Cmd {
+func updateTaskCmd(client *api.Client, req modals.TaskUpdateRequestMsg) tea.Cmd {
 	return workItemCmd("Task updated", func() (*models.WorkItem, error) {
-		return client.UpdateWorkItem(id, title, description)
+		return client.UpdateWorkItem(req.TaskID, req.Title, req.Description, req.IterationPath)
 	})
 }
 
 func updateWorkItemCmd(client *api.Client, req modals.WorkItemUpdateRequestMsg) tea.Cmd {
 	return workItemCmd("Work item updated", func() (*models.WorkItem, error) {
-		return client.UpdatePBI(req.ItemID, req.Title, req.Description, req.Priority, req.Effort, req.Tags, req.AssignedTo)
+		return client.UpdatePBI(req.ItemID, req.Title, req.Description, req.Priority, req.Effort, req.Tags, req.AssignedTo, req.IterationPath)
 	})
 }
 

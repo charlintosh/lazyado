@@ -349,9 +349,9 @@ func (a *App) allows(action itemAction) bool {
 
 func (a *App) editForm(item models.WorkItem) modals.Modal {
 	if item.HasAdvancedFields() {
-		return modals.NewEditWorkItemForm(a.env(), item, a.teamMembers)
+		return modals.NewEditWorkItemForm(a.env(), item, modals.FormData{Members: a.teamMembers, Iterations: a.iterations})
 	}
-	return modals.NewEditTaskForm(a.env(), item)
+	return modals.NewEditTaskForm(a.env(), item, a.iterations)
 }
 
 func (a App) updateActivePanel(msg tea.KeyPressMsg) (App, tea.Cmd) {

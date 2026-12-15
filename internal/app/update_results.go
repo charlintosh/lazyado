@@ -253,7 +253,7 @@ func (a *App) mutationFor(msg tea.Msg) (tea.Cmd, bool) {
 	case modals.TaskCreateRequestMsg:
 		return createTaskCmd(c, msg.ParentID, msg.Title, msg.Description), true
 	case modals.TaskUpdateRequestMsg:
-		return updateTaskCmd(c, msg.TaskID, msg.Title, msg.Description), true
+		return updateTaskCmd(c, msg), true
 	case modals.WorkItemDeleteRequestMsg:
 		return deleteWorkItemCmd(c, msg.ID), true
 	case modals.CommentCreateRequestMsg:
