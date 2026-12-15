@@ -4,15 +4,13 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charlintosh/lazyado/internal/api"
-	"github.com/charlintosh/lazyado/internal/config"
 	"github.com/charlintosh/lazyado/internal/models"
 )
 
 func newLoadingApp(t *testing.T) App {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
-	client := api.NewClient(&config.Config{Organization: "acme", Project: "storefront", Team: "Storefront Team"})
+	client := offlineClient()
 	var m tea.Model = NewApp(client, models.DiffLimits{})
 	m, _ = m.Update(tea.WindowSizeMsg{Width: 100, Height: 34})
 	return m.(App)
