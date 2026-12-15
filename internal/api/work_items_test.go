@@ -152,3 +152,56 @@ func TestParentTitlesSkipLoadedParentsAndSplitLargeSets(t *testing.T) {
 		t.Fatalf("parent titles: #2=%q #1249=%q", byID[2], byID[1249])
 	}
 }
+
+func patchedFields(t *testing.T, update func(c *Client) error) map[string]any {
+	t.Helper()
+	fields := map[string]any{}
+	c := NewClient(&config.Config{Organization: "contoso", Project: "web", PAT: "test-pat-not-real"})
+	c.httpClient.Transport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		var ops []struct {
+			Path  string `json:"path"`
+			Value any    `json:"value"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&ops); err != nil {
+			t.Fatal(err)
+		}
+		for _, op := range ops {
+			fields[strings.TrimPrefix(op.Path, "/fields/")] = op.Value
+		}
+		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"id":7,"fields":{}}`))}, nil
+	})
+	if err := update(c); err != nil {
+		t.Fatal(err)
+	}
+	return fields
+}
+
+func TestUpdatesMoveAWorkItemToAnotherIteration(t *testing.T) {
+	cases := map[string]func(c *Client) error{
+		"pbi": func(c *Client) error {
+			_, err := c.UpdatePBI(7, "Title", "", 0, 0, nil, "", `web\Sprint 4`)
+			return err
+		},
+		"task": func(c *Client) error {
+			_, err := c.UpdateWorkItem(7, "Title", "", `web\Sprint 4`)
+			return err
+		},
+	}
+	for name, update := range cases {
+		t.Run(name, func(t *testing.T) {
+			if got := patchedFields(t, update)["System.IterationPath"]; got != `web\Sprint 4` {
+				t.Fatalf("iteration path patched to %v", got)
+			}
+		})
+	}
+}
+
+func TestUpdatesLeaveTheIterationAloneWhenUnchanged(t *testing.T) {
+	fields := patchedFields(t, func(c *Client) error {
+		_, err := c.UpdatePBI(7, "Title", "", 0, 0, nil, "", "")
+		return err
+	})
+	if _, ok := fields["System.IterationPath"]; ok {
+		t.Fatal("an unchanged iteration must not be patched")
+	}
+}

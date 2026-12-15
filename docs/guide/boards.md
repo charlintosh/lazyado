@@ -48,7 +48,7 @@ Select an item, then:
 | `v` | Open the full-screen [work item form](#the-work-item-form) |
 | `n` | New backlog item (choose PBI or Bug) |
 | `t` | New child task under the selected PBI or Bug |
-| `e` | Edit |
+| `e` | Edit: title, description, priority, effort, tags, assignee and [iteration](#moving-an-item-to-another-iteration) |
 | `d` | Delete (asks first) |
 | `s` | Change state |
 | `a` | Assign to someone, or unassign |
@@ -66,9 +66,15 @@ Your changes update the item in place as soon as Azure DevOps saves them, withou
 | --- | ------ |
 | `Tab` / `Shift+Tab` | Next / previous field |
 | `enter` | Next field (a new line in Description and Acceptance Criteria) |
-| `↑` / `↓` | Choose in the *Assign to* and *Sprint* pickers; type to filter them |
+| `↑` / `↓` | Choose in the *Assign to* and *Iteration* pickers; type to filter them |
 | `Ctrl+s` | Save |
 | `esc` | Cancel |
+
+### Moving an item to another iteration
+
+Press `e` on any work item (a PBI, bug, feature or task), then `Shift+Tab` to jump to the last field, **Iteration**. It is a dropdown of the team's iterations, the current one marked *(current)*; type to filter, `↑` / `↓` to choose and `Ctrl+s` to save. Only a changed iteration is sent to Azure DevOps. An item in an iteration outside the team's list keeps it, shown by name at the top of the dropdown.
+
+<img src="../images/screenshots/edit-iteration.png" alt="Editing a product backlog item with the Iteration dropdown open" width="100%">
 
 ## The work item form
 

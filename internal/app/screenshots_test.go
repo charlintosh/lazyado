@@ -1,6 +1,7 @@
 package ui
 
 import (
+	tea "charm.land/bubbletea/v2"
 	"os"
 	"path/filepath"
 	"testing"
@@ -25,6 +26,18 @@ func screenshotComments() []models.Comment {
 	}
 }
 
+func editIteration(t *testing.T, w, h int) App {
+	a := newTestApp(t, w, h)
+	a.iterations = append([]models.Iteration{{Name: "Sprint 23", Path: `storefront\Sprint 23`, TimeFrame: "past"}}, a.iterations...)
+	a.iterations = append(a.iterations,
+		models.Iteration{Name: "Sprint 25", Path: `storefront\Sprint 25`, TimeFrame: "future"},
+		models.Iteration{Name: "Sprint 26", Path: `storefront\Sprint 26`, TimeFrame: "future"},
+	)
+	item, _ := a.loadedItem(1043)
+	a = feed(t, a, panels.ViewWorkItemMsg{Item: item}, commentsLoadedMsg{workItemID: 1043, comments: screenshotComments()})
+	return feed(t, a, press("e"), tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}, special(tea.KeyDown))
+}
+
 type screenshot struct {
 	name string
 	open func(t *testing.T) App
@@ -42,6 +55,7 @@ func screenshots() []screenshot {
 			a = feed(t, a, panels.ViewWorkItemMsg{Item: item})
 			return feed(t, a, commentsLoadedMsg{workItemID: 1043, comments: screenshotComments()})
 		}},
+		{"edit-iteration", func(t *testing.T) App { return editIteration(t, w, h) }},
 		{"files", func(t *testing.T) App {
 			a := openFilesHub(t, w, h)
 			return feed(t, a, repoFileLoadedMsg{seq: a.code.seq, path: "/README.md", text: screenshotReadme})

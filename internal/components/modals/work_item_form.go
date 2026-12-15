@@ -70,13 +70,14 @@ type ParentCreateRequestMsg struct {
 }
 
 type WorkItemUpdateRequestMsg struct {
-	ItemID      int
-	Title       string
-	Description string
-	Priority    int
-	Effort      float64
-	Tags        []string
-	AssignedTo  string
+	ItemID        int
+	Title         string
+	Description   string
+	Priority      int
+	Effort        float64
+	Tags          []string
+	AssignedTo    string
+	IterationPath string
 }
 
 type TaskCreateRequestMsg struct {
@@ -86,9 +87,10 @@ type TaskCreateRequestMsg struct {
 }
 
 type TaskUpdateRequestMsg struct {
-	TaskID      int
-	Title       string
-	Description string
+	TaskID        int
+	Title         string
+	Description   string
+	IterationPath string
 }
 
 type FormData struct {
@@ -114,6 +116,7 @@ type WorkItemForm struct {
 	title    string
 	subtitle string
 	targetID int
+	sprint   string
 	entries  []formEntry
 	focus    int
 	err      string
@@ -147,15 +150,18 @@ func NewCreateBugForm(env Env, data FormData) WorkItemForm {
 	})
 }
 
-func NewEditWorkItemForm(env Env, item models.WorkItem, members []models.TeamMember) WorkItemForm {
-	return newForm(env, FormEditWorkItem, "Edit "+string(item.Type), itemLabel(item), item.ID, []formEntry{
+func NewEditWorkItemForm(env Env, item models.WorkItem, data FormData) WorkItemForm {
+	m := newForm(env, FormEditWorkItem, "Edit "+string(item.Type), itemLabel(item), item.ID, []formEntry{
 		{fieldTitle, titleField(item.Title)},
 		{fieldDescription, descriptionField(item.Description)},
 		{fieldPriority, priorityField(item.Priority)},
 		{fieldEffort, effortField(item.Effort)},
 		{fieldTags, tagsField(item.Tags)},
-		{fieldAssignee, assigneeField(env, members, item.AssignedTo, false)},
+		{fieldAssignee, assigneeField(env, data.Members, item.AssignedTo, false)},
+		{fieldSprint, sprintField(env, withIteration(data.Iterations, item.IterationPath), item.IterationPath)},
 	})
+	m.sprint = item.IterationPath
+	return m
 }
 
 func NewCreateTaskForm(env Env, parent models.WorkItem) WorkItemForm {
@@ -165,11 +171,29 @@ func NewCreateTaskForm(env Env, parent models.WorkItem) WorkItemForm {
 	})
 }
 
-func NewEditTaskForm(env Env, task models.WorkItem) WorkItemForm {
-	return newForm(env, FormEditTask, "Edit task", itemLabel(task), task.ID, []formEntry{
+func NewEditTaskForm(env Env, task models.WorkItem, iterations []models.Iteration) WorkItemForm {
+	m := newForm(env, FormEditTask, "Edit task", itemLabel(task), task.ID, []formEntry{
 		{fieldTitle, titleField(task.Title)},
 		{fieldDescription, descriptionField(task.Description)},
+		{fieldSprint, sprintField(env, withIteration(iterations, task.IterationPath), task.IterationPath)},
 	})
+	m.sprint = task.IterationPath
+	return m
+}
+
+func withIteration(iterations []models.Iteration, path string) []models.Iteration {
+	if path == "" || slices.ContainsFunc(iterations, func(it models.Iteration) bool { return it.Path == path }) {
+		return iterations
+	}
+	name := path[strings.LastIndex(path, `\`)+1:]
+	return append([]models.Iteration{{Name: name, Path: path}}, iterations...)
+}
+
+func (m WorkItemForm) changedSprint() string {
+	if v := m.value(fieldSprint); v != m.sprint {
+		return v
+	}
+	return ""
 }
 
 func newForm(env Env, mode FormMode, title, subtitle string, targetID int, entries []formEntry) WorkItemForm {
@@ -370,7 +394,7 @@ func (m WorkItemForm) request() (tea.Msg, error) {
 	case FormCreateTask:
 		return TaskCreateRequestMsg{ParentID: m.targetID, Title: title, Description: description}, nil
 	case FormEditTask:
-		return TaskUpdateRequestMsg{TaskID: m.targetID, Title: title, Description: description}, nil
+		return TaskUpdateRequestMsg{TaskID: m.targetID, Title: title, Description: description, IterationPath: m.changedSprint()}, nil
 	}
 	priority, err := parsePriority(m.value(fieldPriority))
 	if err != nil {
@@ -386,13 +410,14 @@ func (m WorkItemForm) request() (tea.Msg, error) {
 	}
 	if m.mode == FormEditWorkItem {
 		return WorkItemUpdateRequestMsg{
-			ItemID:      m.targetID,
-			Title:       title,
-			Description: description,
-			Priority:    priority,
-			Effort:      effort,
-			Tags:        tags,
-			AssignedTo:  m.value(fieldAssignee),
+			ItemID:        m.targetID,
+			Title:         title,
+			Description:   description,
+			Priority:      priority,
+			Effort:        effort,
+			Tags:          tags,
+			AssignedTo:    m.value(fieldAssignee),
+			IterationPath: m.changedSprint(),
 		}, nil
 	}
 	workItemType := models.WorkItemTypePBI
@@ -511,5 +536,5 @@ func sprintField(env Env, iterations []models.Iteration, initial string) choiceF
 		}
 		options[i] = widgets.Option{Label: it.Name, Value: it.Path, Detail: detail}
 	}
-	return newChoiceField(env.Keys, "Sprint", "None", "sprint", "sprints", options, initial)
+	return newChoiceField(env.Keys, "Iteration", "None", "iteration", "iterations", options, initial)
 }

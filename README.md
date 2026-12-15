@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen.svg)](LICENSE.md)
 [![Lint](https://github.com/charlintosh/lazyado/actions/workflows/lint.yml/badge.svg)](https://github.com/charlintosh/lazyado/actions/workflows/lint.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
-![version](https://img.shields.io/badge/version-1.9.0-purple)
+![version](https://img.shields.io/badge/version-1.10.0-purple)
 
 **A keyboard-driven terminal UI for Azure DevOps.** Plan work on your boards and review pull requests without leaving the terminal.
 
@@ -35,6 +35,10 @@ lazyado follows the layout of the Azure DevOps web UI (a navigation rail, hub pi
 **Work item**
 
 <img src="docs/images/screenshots/work-item.png" alt="Work item" width="100%">
+
+**Move a work item to another iteration**
+
+<img src="docs/images/screenshots/edit-iteration.png" alt="Edit form with the Iteration dropdown" width="100%">
 
 </details>
 

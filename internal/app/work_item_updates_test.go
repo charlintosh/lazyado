@@ -4,6 +4,9 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+	"github.com/charlintosh/lazyado/internal/components/modals"
+
 	"github.com/charlintosh/lazyado/internal/models"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -110,5 +113,15 @@ func TestQueryAdmitsMatchesTheServerFilters(t *testing.T) {
 		if got := c.q.admits(item); got != c.want {
 			t.Errorf("%+v admits = %v, want %v", c.q, got, c.want)
 		}
+	}
+}
+
+func TestWorkItemEditMovesItToAnotherIteration(t *testing.T) {
+	a := openDetailOf(t, 1043)
+	a.iterations = append(a.iterations, models.Iteration{Name: "Sprint 25", Path: `storefront\Sprint 25`})
+	msgs := submit(t, a, press("e"), tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}, special(tea.KeyDown), ctrl('s'))
+	r, ok := find[modals.WorkItemUpdateRequestMsg](msgs)
+	if !ok || r.ItemID != 1043 || r.IterationPath != `storefront\Sprint 25` {
+		t.Fatalf("got %v", msgs)
 	}
 }

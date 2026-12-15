@@ -598,7 +598,7 @@ func (c *Client) addParentRelation(childID, parentID int) error {
 
 // UpdateWorkItemTitle updates a work item's title
 func (c *Client) UpdateWorkItemTitle(id int, newTitle string) error {
-	_, err := c.UpdateWorkItem(id, newTitle, "")
+	_, err := c.UpdateWorkItem(id, newTitle, "", "")
 	return err
 }
 
@@ -617,8 +617,8 @@ func (c *Client) patchWorkItem(id int, patchDoc []byte) (*models.WorkItem, error
 }
 
 // UpdateWorkItem updates a work item's title and/or description
-func (c *Client) UpdateWorkItem(id int, newTitle, description string) (*models.WorkItem, error) {
-	patchDoc := []map[string]interface{}{}
+func (c *Client) UpdateWorkItem(id int, newTitle, description, iterationPath string) (*models.WorkItem, error) {
+	patchDoc := iterationPatch(iterationPath)
 
 	if newTitle != "" {
 		patchDoc = append(patchDoc, map[string]interface{}{
@@ -653,8 +653,8 @@ func (c *Client) UpdateWorkItem(id int, newTitle, description string) (*models.W
 }
 
 // UpdatePBI updates a PBI's title, description, priority, effort, tags, and assigned user
-func (c *Client) UpdatePBI(id int, title, description string, priority int, effort float64, tags []string, assignedTo string) (*models.WorkItem, error) {
-	patchDoc := []map[string]interface{}{}
+func (c *Client) UpdatePBI(id int, title, description string, priority int, effort float64, tags []string, assignedTo, iterationPath string) (*models.WorkItem, error) {
+	patchDoc := iterationPatch(iterationPath)
 
 	if title != "" {
 		patchDoc = append(patchDoc, map[string]interface{}{
@@ -720,6 +720,17 @@ func (c *Client) UpdatePBI(id int, title, description string, priority int, effo
 	}
 
 	return c.patchWorkItem(id, bodyBytes)
+}
+
+func iterationPatch(iterationPath string) []map[string]interface{} {
+	if iterationPath == "" {
+		return []map[string]interface{}{}
+	}
+	return []map[string]interface{}{{
+		"op":    "add",
+		"path":  "/fields/System.IterationPath",
+		"value": iterationPath,
+	}}
 }
 
 // DeleteWorkItem deletes a work item

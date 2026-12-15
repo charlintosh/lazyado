@@ -50,7 +50,7 @@ func immediate(cmd tea.Cmd) tea.Msg {
 }
 
 func TestFormRejectsPriorityOutsideRange(t *testing.T) {
-	var m Modal = NewEditWorkItemForm(testEnv(), models.WorkItem{ID: 9, Title: "Item", Type: models.WorkItemTypePBI}, members())
+	var m Modal = NewEditWorkItemForm(testEnv(), models.WorkItem{ID: 9, Title: "Item", Type: models.WorkItemTypePBI}, FormData{Members: members()})
 	for range 2 {
 		m, _ = keyPress(m, tea.KeyTab, 0)
 	}
@@ -77,7 +77,7 @@ func TestBugFormCannotTurnIntoPBI(t *testing.T) {
 }
 
 func TestEditFormKeepsUnassignedItemUnassigned(t *testing.T) {
-	var m Modal = NewEditWorkItemForm(testEnv(), models.WorkItem{ID: 9, Title: "Item", Type: models.WorkItemTypeBug}, members())
+	var m Modal = NewEditWorkItemForm(testEnv(), models.WorkItem{ID: 9, Title: "Item", Type: models.WorkItemTypeBug}, FormData{Members: members()})
 	for range 5 {
 		m, _ = keyPress(m, tea.KeyTab, 0)
 	}
@@ -257,5 +257,56 @@ func TestMentionPickerFollowsUpAndDown(t *testing.T) {
 	text := postedMention(t, m)
 	if !strings.HasPrefix(text, "hi ") || !strings.Contains(text, "version:2.0,"+listed[1].ID) {
 		t.Fatalf("posted %q, want hi followed by a mention of %s", text, listed[1].DisplayName)
+	}
+}
+
+func sprints() []models.Iteration {
+	return []models.Iteration{
+		{Name: "Sprint 24", Path: `storefront\Sprint 24`, TimeFrame: "current"},
+		{Name: "Sprint 25", Path: `storefront\Sprint 25`},
+	}
+}
+
+func TestEditFormMovesItemToAnotherIteration(t *testing.T) {
+	item := models.WorkItem{ID: 9, Title: "Item", Type: models.WorkItemTypePBI, IterationPath: `storefront\Sprint 24`}
+	var m Modal = NewEditWorkItemForm(testEnv(), item, FormData{Members: members(), Iterations: sprints()})
+	m, _ = keyPress(m, tea.KeyTab, tea.ModShift)
+	m, _ = keyPress(m, tea.KeyDown, 0)
+	_, msg := keyPress(m, 's', tea.ModCtrl)
+	req, ok := msg.(WorkItemUpdateRequestMsg)
+	if !ok || req.IterationPath != `storefront\Sprint 25` {
+		t.Fatalf("got %#v, want a move to Sprint 25", msg)
+	}
+}
+
+func TestEditFormLeavesIterationAloneWhenUnchanged(t *testing.T) {
+	item := models.WorkItem{ID: 9, Title: "Item", Type: models.WorkItemTypeBug, IterationPath: `storefront\Sprint 24`}
+	m := NewEditWorkItemForm(testEnv(), item, FormData{Iterations: sprints()})
+	_, msg := keyPress(m, 's', tea.ModCtrl)
+	if req, ok := msg.(WorkItemUpdateRequestMsg); !ok || req.IterationPath != "" {
+		t.Fatalf("got %#v, want no iteration change", msg)
+	}
+}
+
+func TestEditFormKeepsAnIterationOutsideTheTeamList(t *testing.T) {
+	item := models.WorkItem{ID: 9, Title: "Item", Type: models.WorkItemTypeFeature, IterationPath: `storefront\Release 3`}
+	m := NewEditWorkItemForm(testEnv(), item, FormData{Iterations: sprints()})
+	if got := m.value(fieldSprint); got != item.IterationPath {
+		t.Fatalf("iteration is %q, want %q", got, item.IterationPath)
+	}
+	if !strings.Contains(m.View(), "Release 3") {
+		t.Fatal("the current iteration should be shown by name")
+	}
+}
+
+func TestEditTaskFormMovesTaskToAnotherIteration(t *testing.T) {
+	task := models.WorkItem{ID: 12, Title: "Task", Type: models.WorkItemTypeTask, IterationPath: `storefront\Sprint 24`}
+	var m Modal = NewEditTaskForm(testEnv(), task, sprints())
+	m, _ = keyPress(m, tea.KeyTab, tea.ModShift)
+	m, _ = keyPress(m, tea.KeyDown, 0)
+	_, msg := keyPress(m, 's', tea.ModCtrl)
+	req, ok := msg.(TaskUpdateRequestMsg)
+	if !ok || req.TaskID != 12 || req.IterationPath != `storefront\Sprint 25` {
+		t.Fatalf("got %#v, want a move to Sprint 25", msg)
 	}
 }
