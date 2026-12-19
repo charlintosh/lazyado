@@ -71,6 +71,7 @@ type KeyMap struct {
 	HubPullRequests key.Binding
 	OpenBrowser     key.Binding
 	Vote            key.Binding
+	Complete        key.Binding
 	Reply           key.Binding
 	NewPullRequest  key.Binding
 	LikeComment     key.Binding
@@ -387,6 +388,10 @@ func DefaultKeyMap() KeyMap {
 			key.WithKeys("a"),
 			key.WithHelp("a", "vote"),
 		),
+		Complete: key.NewBinding(
+			key.WithKeys("m"),
+			key.WithHelp("m", "complete"),
+		),
 		Reply: key.NewBinding(
 			key.WithKeys("r"),
 			key.WithHelp("r", "reply"),
@@ -614,7 +619,7 @@ func (k KeyMap) FullHelp() [][]key.Binding {
 		k.ShareFormats(),
 		{k.View, k.Select, k.ChangeState, k.Assign, k.AddComment, k.CreateParent, k.CreateTask, k.EditTask, k.DeleteTask},
 		{k.MoveItemLeft, k.MoveItemRight, k.ToggleRows, k.DragTask, k.DropTask, k.EditComment, k.DeleteComment, k.QuickSearch, k.PickerUp, k.PickerDown, k.Refresh, k.Save, k.Confirm, k.Help, k.Back, k.Quit},
-		{k.NewPullRequest, k.Repository, k.ToggleFavorite, k.Vote, k.AddComment, k.Reply, k.LikeComment, k.ResolveThread, k.SelectLines, k.Yank, k.ShareLines, k.LinkedWorkItems, k.OpenBuild, k.NextFile, k.PrevFile, k.NextChange, k.PrevChange},
+		{k.NewPullRequest, k.Repository, k.ToggleFavorite, k.Vote, k.Complete, k.AddComment, k.Reply, k.LikeComment, k.ResolveThread, k.SelectLines, k.Yank, k.ShareLines, k.LinkedWorkItems, k.OpenBuild, k.NextFile, k.PrevFile, k.NextChange, k.PrevChange},
 		{k.RunPipeline, k.FollowLog, k.NextIssue, k.PrevIssue, k.CreateRelease, k.Approve, k.DeployStage, k.CancelDeploy, k.PrevStage, k.NextStage, k.AllApprovals, k.EditPipeline, k.ToggleTask, k.UndoField, k.ReapplyEdits, k.RetryList, k.UseVariable},
 		{k.HubFiles, k.FindFile, k.HubCommits, k.HubBranches, k.HubTags, k.Version, k.Clone, k.NewRef, k.DeleteRef, k.PullRequestFrom},
 	}

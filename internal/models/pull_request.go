@@ -90,23 +90,26 @@ func (r Reviewer) Name() string {
 }
 
 type PullRequest struct {
-	ID             int
-	Title          string
-	Description    string
-	Status         PullRequestStatus
-	IsDraft        bool
-	Author         Identity
-	SourceBranch   string
-	TargetBranch   string
-	RepositoryID   string
-	RepositoryName string
-	ProjectID      string
-	MergeStatus    string
-	CreatedDate    time.Time
-	ClosedDate     time.Time
-	Reviewers      []Reviewer
-	Labels         []string
-	WebURL         string
+	ID                    int
+	Title                 string
+	Description           string
+	Status                PullRequestStatus
+	IsDraft               bool
+	Author                Identity
+	SourceBranch          string
+	TargetBranch          string
+	RepositoryID          string
+	RepositoryName        string
+	ProjectID             string
+	MergeStatus           string
+	LastMergeSourceCommit string
+	AutoCompleteSetBy     Identity
+	CompletionOptions     CompletionOptions
+	CreatedDate           time.Time
+	ClosedDate            time.Time
+	Reviewers             []Reviewer
+	Labels                []string
+	WebURL                string
 }
 
 func (p PullRequest) ReviewerFor(me Identity) (Reviewer, bool) {
@@ -249,6 +252,7 @@ const (
 	CheckRunning
 	CheckPassed
 	CheckFailed
+	CheckPick
 )
 
 func (s CheckState) Label() string {
@@ -259,17 +263,26 @@ func (s CheckState) Label() string {
 		return "FAIL"
 	case CheckRunning:
 		return "RUN"
+	case CheckPick:
+		return "PICK"
 	default:
 		return "WAIT"
 	}
 }
 
 type PullRequestCheck struct {
-	Name     string
-	Detail   string
-	State    CheckState
-	Required bool
-	BuildID  int
+	Name              string
+	Detail            string
+	State             CheckState
+	Required          bool
+	BuildID           int
+	ConfigID          int
+	Strategies        []MergeStrategy
+	AuthorVoteIgnored bool
+}
+
+func (c PullRequestCheck) blocks() bool {
+	return c.Required && c.State != CheckPassed && c.State != CheckPick
 }
 
 func BuildChecks(checks []PullRequestCheck) []PullRequestCheck {
@@ -287,7 +300,7 @@ func BuildChecks(checks []PullRequestCheck) []PullRequestCheck {
 func BlockingChecks(checks []PullRequestCheck) int {
 	n := 0
 	for _, c := range checks {
-		if c.Required && c.State != CheckPassed {
+		if c.blocks() {
 			n++
 		}
 	}
@@ -344,7 +357,7 @@ func (a ThreadAnchor) Lines() string {
 
 func ChecksSettled(checks []PullRequestCheck) bool {
 	for _, c := range checks {
-		if c.State != CheckPassed && c.State != CheckFailed {
+		if c.State != CheckPassed && c.State != CheckFailed && c.State != CheckPick {
 			return false
 		}
 	}

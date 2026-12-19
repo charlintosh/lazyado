@@ -17,21 +17,27 @@ const (
 	pullRequestPageSize = 200
 	changesPageSize     = 2000
 	codeReviewArtifact  = "vstfs:///CodeReview/CodeReviewId/%s/%d"
+
+	mergeStrategyPolicyType    = "fa4e907d-c16b-4a4c-9dfa-4916e5d171ab"
+	minimumReviewersPolicyType = "fa4e907d-c16b-4a4c-9dfa-4906e5d171dd"
 )
 
 type pullRequestResponse struct {
-	PullRequestID int         `json:"pullRequestId"`
-	Title         string      `json:"title"`
-	Description   string      `json:"description"`
-	Status        string      `json:"status"`
-	IsDraft       bool        `json:"isDraft"`
-	CreatedBy     identityRef `json:"createdBy"`
-	CreationDate  time.Time   `json:"creationDate"`
-	ClosedDate    time.Time   `json:"closedDate"`
-	SourceRefName string      `json:"sourceRefName"`
-	TargetRefName string      `json:"targetRefName"`
-	MergeStatus   string      `json:"mergeStatus"`
-	Repository    struct {
+	PullRequestID         int                `json:"pullRequestId"`
+	Title                 string             `json:"title"`
+	Description           string             `json:"description"`
+	Status                string             `json:"status"`
+	IsDraft               bool               `json:"isDraft"`
+	CreatedBy             identityRef        `json:"createdBy"`
+	CreationDate          time.Time          `json:"creationDate"`
+	ClosedDate            time.Time          `json:"closedDate"`
+	SourceRefName         string             `json:"sourceRefName"`
+	TargetRefName         string             `json:"targetRefName"`
+	MergeStatus           string             `json:"mergeStatus"`
+	LastMergeSourceCommit commitRef          `json:"lastMergeSourceCommit"`
+	AutoCompleteSetBy     *identityRef       `json:"autoCompleteSetBy"`
+	CompletionOptions     *completionOptions `json:"completionOptions"`
+	Repository            struct {
 		ID      string `json:"id"`
 		Name    string `json:"name"`
 		Project struct {
@@ -51,21 +57,22 @@ type pullRequestResponse struct {
 
 func (c *Client) pullRequest(r pullRequestResponse) models.PullRequest {
 	pr := models.PullRequest{
-		ID:             r.PullRequestID,
-		Title:          r.Title,
-		Description:    r.Description,
-		Status:         models.PullRequestStatus(r.Status),
-		IsDraft:        r.IsDraft,
-		Author:         models.Identity{ID: r.CreatedBy.ID, DisplayName: r.CreatedBy.DisplayName, UniqueName: r.CreatedBy.UniqueName},
-		SourceBranch:   models.BranchName(r.SourceRefName),
-		TargetBranch:   models.BranchName(r.TargetRefName),
-		RepositoryID:   r.Repository.ID,
-		RepositoryName: r.Repository.Name,
-		ProjectID:      r.Repository.Project.ID,
-		MergeStatus:    r.MergeStatus,
-		CreatedDate:    r.CreationDate,
-		ClosedDate:     r.ClosedDate,
-		WebURL:         fmt.Sprintf("%s/_git/%s/pullrequest/%d", c.webURL, url.PathEscape(r.Repository.Name), r.PullRequestID),
+		ID:                    r.PullRequestID,
+		Title:                 r.Title,
+		Description:           r.Description,
+		Status:                models.PullRequestStatus(r.Status),
+		IsDraft:               r.IsDraft,
+		Author:                models.Identity{ID: r.CreatedBy.ID, DisplayName: r.CreatedBy.DisplayName, UniqueName: r.CreatedBy.UniqueName},
+		SourceBranch:          models.BranchName(r.SourceRefName),
+		TargetBranch:          models.BranchName(r.TargetRefName),
+		RepositoryID:          r.Repository.ID,
+		RepositoryName:        r.Repository.Name,
+		ProjectID:             r.Repository.Project.ID,
+		MergeStatus:           r.MergeStatus,
+		LastMergeSourceCommit: r.LastMergeSourceCommit.CommitID,
+		CreatedDate:           r.CreationDate,
+		ClosedDate:            r.ClosedDate,
+		WebURL:                fmt.Sprintf("%s/_git/%s/pullrequest/%d", c.webURL, url.PathEscape(r.Repository.Name), r.PullRequestID),
 	}
 	for _, rv := range r.Reviewers {
 		pr.Reviewers = append(pr.Reviewers, models.Reviewer{
@@ -79,6 +86,12 @@ func (c *Client) pullRequest(r pullRequestResponse) models.PullRequest {
 	}
 	for _, l := range r.Labels {
 		pr.Labels = append(pr.Labels, l.Name)
+	}
+	if by := r.AutoCompleteSetBy; by != nil {
+		pr.AutoCompleteSetBy = models.Identity{ID: by.ID, DisplayName: by.DisplayName, UniqueName: by.UniqueName}
+	}
+	if o := r.CompletionOptions; o != nil {
+		pr.CompletionOptions = o.model()
 	}
 	return pr
 }
@@ -411,17 +424,55 @@ func (c *Client) VotePullRequest(repositoryID string, id int, reviewerID string,
 	return nil
 }
 
+type mergeStrategySettings struct {
+	AllowNoFastForward bool  `json:"allowNoFastForward"`
+	AllowSquash        bool  `json:"allowSquash"`
+	AllowRebase        bool  `json:"allowRebase"`
+	AllowRebaseMerge   bool  `json:"allowRebaseMerge"`
+	UseSquashMerge     *bool `json:"useSquashMerge"`
+}
+
+func (s mergeStrategySettings) strategies() []models.MergeStrategy {
+	var out []models.MergeStrategy
+	for _, opt := range []struct {
+		on       bool
+		strategy models.MergeStrategy
+	}{
+		{s.AllowNoFastForward, models.MergeNoFastForward},
+		{s.AllowSquash, models.MergeSquash},
+		{s.AllowRebase, models.MergeRebase},
+		{s.AllowRebaseMerge, models.MergeRebaseMerge},
+	} {
+		if opt.on {
+			out = append(out, opt.strategy)
+		}
+	}
+	switch {
+	case len(out) > 0:
+		return out
+	case s.UseSquashMerge != nil && *s.UseSquashMerge:
+		return []models.MergeStrategy{models.MergeSquash}
+	case s.UseSquashMerge != nil:
+		return []models.MergeStrategy{models.MergeNoFastForward}
+	}
+	return models.MergeStrategies
+}
+
 type policyEvaluation struct {
 	Status        string `json:"status"`
 	Configuration struct {
+		ID         int  `json:"id"`
 		IsBlocking bool `json:"isBlocking"`
 		IsEnabled  bool `json:"isEnabled"`
 		Type       struct {
+			ID          string `json:"id"`
 			DisplayName string `json:"displayName"`
 		} `json:"type"`
 		Settings struct {
+			mergeStrategySettings
 			DisplayName          string `json:"displayName"`
 			MinimumApproverCount int    `json:"minimumApproverCount"`
+			CreatorVoteCounts    bool   `json:"creatorVoteCounts"`
 			StatusName           string `json:"statusName"`
 			StatusGenre          string `json:"statusGenre"`
 		} `json:"settings"`
@@ -444,7 +495,10 @@ func (e policyEvaluation) check() (models.PullRequestCheck, bool) {
 	if !cfg.IsEnabled || strings.EqualFold(e.Status, "notApplicable") {
 		return models.PullRequestCheck{}, false
 	}
-	check := models.PullRequestCheck{Name: cfg.Type.DisplayName, Required: cfg.IsBlocking, BuildID: e.Context.BuildID}
+	check := models.PullRequestCheck{Name: cfg.Type.DisplayName, Required: cfg.IsBlocking, BuildID: e.Context.BuildID, ConfigID: cfg.ID}
+	if strings.EqualFold(cfg.Type.ID, mergeStrategyPolicyType) {
+		return mergeStrategyCheck(check, cfg.Settings.strategies(), strings.EqualFold(e.Status, "approved")), true
+	}
 	switch {
 	case cfg.Settings.StatusName != "":
 		check.Name = statusContextName(cfg.Settings.StatusGenre, cfg.Settings.StatusName)
@@ -452,6 +506,10 @@ func (e policyEvaluation) check() (models.PullRequestCheck, bool) {
 		check.Name += ": " + cfg.Settings.DisplayName
 	case cfg.Settings.MinimumApproverCount > 0:
 		check.Detail = fmt.Sprintf("%d required", cfg.Settings.MinimumApproverCount)
+	}
+	if strings.EqualFold(cfg.Type.ID, minimumReviewersPolicyType) && !cfg.Settings.CreatorVoteCounts {
+		check.AuthorVoteIgnored = true
+		check.Detail = strings.TrimPrefix(check.Detail+", the author's vote doesn't count", ", ")
 	}
 	switch strings.ToLower(e.Status) {
 	case "approved":
@@ -467,6 +525,18 @@ func (e policyEvaluation) check() (models.PullRequestCheck, bool) {
 		check.State, check.Detail = models.CheckPending, "expired, needs a new run"
 	}
 	return check, true
+}
+
+func mergeStrategyCheck(check models.PullRequestCheck, strategies []models.MergeStrategy, approved bool) models.PullRequestCheck {
+	check.Name = mergeTypeCheckName
+	check.Strategies = strategies
+	if approved {
+		check.State = models.CheckPassed
+		return check
+	}
+	check.State = models.CheckPick
+	check.Detail = "at completion: " + models.StrategyList(strategies)
+	return check
 }
 
 type pullRequestStatus struct {

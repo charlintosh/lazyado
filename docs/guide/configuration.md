@@ -106,7 +106,7 @@ Create the token under *User settings → Personal access tokens* in Azure DevOp
 | **Work Items** · Read & write | Creating, editing, assigning, moving and deleting work items, and commenting on them |
 | **Project and Team** · Read | Iterations, areas and team members |
 | **Code** · Read | Repositories, files, branches and tags, pull requests, threads, policies and file contents |
-| **Code** · Read & write | Creating pull requests, and voting, commenting, replying, liking and resolving threads on them; creating and deleting branches, and creating tags |
+| **Code** · Read & write | Creating, publishing and completing pull requests, setting auto-complete, and voting, commenting, replying, liking and resolving threads on them; creating and deleting branches, and creating tags |
 | **Build** · Read | Pipelines, runs, stages and logs |
 | **Build** · Read & execute | Running pipelines. Reading a pipeline's branches, tags and YAML parameters also needs *Code* · Read |
 | **Release** · Read | Release pipelines, releases, approvals and deployment logs |
@@ -120,9 +120,10 @@ lazyado asks Azure DevOps who owns the token (`_apis/connectionData`, no extra s
 
 - what `@Me` means in the Person filter, and which pull requests the **Mine** view shows (ones you created or are reviewing);
 - which comments are yours. Only you can edit or delete them, and you can't like your own;
-- your vote on a pull request.
+- your vote on a pull request;
+- who set auto-complete on a pull request.
 
-Ownership is matched by your identity ID, falling back to your sign-in name. It is never matched by display name, so someone with the same name can't edit your comments. If lazyado can't confirm your identity, comments become read-only and voting is disabled. `Ctrl+r` retries.
+Ownership is matched by your identity ID, falling back to your sign-in name. It is never matched by display name, so someone with the same name can't edit your comments. If lazyado can't confirm your identity, comments become read-only, and voting and setting auto-complete are disabled. `Ctrl+r` retries.
 
 ## What lazyado remembers
 
@@ -132,6 +133,7 @@ Some choices are saved to `~/.config/lazyado/state.json` and restored the next t
 - the repository chosen in the Pull requests hub (or *All repositories*);
 - the repository chosen in the Repos hubs (Files, Commits, Branches, Tags);
 - the repositories you starred locally (`Ctrl+t` in the repository picker);
-- the release pipelines you starred locally (`Ctrl+t` in the Releases hub).
+- the release pipelines you starred locally (`Ctrl+t` in the Releases hub);
+- for each repository, the merge type and *After completing* choices you last used to [complete a pull request](pull-requests.md#completing).
 
 These are only names and IDs of things you picked. lazyado never stores your token, your identity, or any work item, pull request or comment content on disk. Delete the file to start fresh. Repositories you starred in Azure DevOps are read from your account each time and are not stored here. Azure DevOps doesn't expose release pipeline stars through its favorites API for most accounts, so star release pipelines in lazyado with `Ctrl+t`.

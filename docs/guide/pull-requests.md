@@ -1,6 +1,6 @@
 # Pull requests
 
-The *Repos › Pull requests* hub (`P`) lists the pull requests of a repository. You can open any of them to review it: read the description and policies, browse the changed files, comment, and vote.
+The *Repos › Pull requests* hub (`P`) lists the pull requests of a repository. You can open any of them to review it: read the description and policies, browse the changed files, comment, vote, and complete it.
 
 - [The pull request list](#the-pull-request-list)
 - [Searching](#searching)
@@ -10,6 +10,7 @@ The *Repos › Pull requests* hub (`P`) lists the pull requests of a repository.
 - [Comments](#comments)
 - [The Files tab](#the-files-tab)
 - [Voting](#voting)
+- [Completing](#completing)
 
 ## The pull request list
 
@@ -36,6 +37,7 @@ Going back to a view, repository or search you already loaded shows it at once; 
 | --- | ------ |
 | `enter` | Open the review |
 | `a` | Vote |
+| `m` | [Complete it](#completing), or set auto-complete |
 | `c` | Comment on the pull request |
 | `b` | [Open its build](#builds) |
 | `y` | [Share](sharing.md): link, `!1234`, Markdown, title, source branch (`Y` copies the link) |
@@ -81,8 +83,8 @@ The header shows the ID and title, the status, who wants to merge which branch i
 
 **Overview** shows:
 
-- whether the pull request has merge conflicts and whether its required policies are met;
-- **Policies**: build validation, required reviewers and custom status checks, split into required and optional. When one of them points to a build, the title shows `b` ([Builds](#builds));
+- whether the pull request has merge conflicts and whether its required policies are met. When they are, it says `READY press m to complete`; with [auto-complete](#auto-complete) on and policies still pending, it says `WAITING`;
+- **Policies**: build validation, required reviewers and custom status checks, split into required and optional. When one of them points to a build, the title shows `b` ([Builds](#builds)). A *Require a merge strategy* branch policy shows as `PICK Merge type`, with the types it allows: you choose one when you [complete](#completing), so it never counts as unmet. Where the author's own approval doesn't count toward the minimum number of reviewers, that policy says so;
 - **Reviewers** and their votes;
 - **Work items** linked to the pull request. Press `w` to open one in the [work item form](boards.md#the-work-item-form); `esc` brings you back to the review;
 - **Tags**, the **Description** (rendered as Markdown), and the **Activity**: every comment thread, plus system events such as votes and updates.
@@ -146,4 +148,32 @@ Very large files, such as `package-lock.json`, show **This file is too large to 
 
 ## Voting
 
-`a` opens the vote picker: **Approve**, **Approve with suggestions**, **Wait for author**, **Reject**, or **Reset vote**. If required policies are not met yet, the picker tells you. You can only vote on active pull requests, and only when lazyado knows [who you are](configuration.md#who-you-are).
+`a` opens the vote picker: **Approve**, **Approve with suggestions**, **Wait for author**, **Reject**, or **Reset vote**. If required policies are not met yet, the picker tells you, and on your own pull request it also tells you when the branch policy doesn't count the author's approval. You can only vote on active pull requests, and only when lazyado knows [who you are](configuration.md#who-you-are).
+
+## Completing
+
+Press `m`, in the review or on the selected pull request in the list, to complete it. Anyone who can contribute to pull requests can complete one, including its author, once the other required policies pass. What `m` opens depends on where the pull request stands:
+
+| The pull request | `m` opens |
+| ---------------- | --------- |
+| passes every required policy | **Complete pull request** |
+| still waits for a required policy (a build, a reviewer, a comment to resolve) | **Set auto-complete** |
+| already has auto-complete on | a menu: **Change merge options**, **Cancel auto-complete**, and **Complete now** once it's ready |
+| is a draft | an offer to **publish** it first |
+| has merge conflicts | a note saying to resolve them first |
+
+Both dialogs ask the same things. `Tab` moves between them, `Enter` confirms (`Ctrl+s` from the message box), and `esc` cancels:
+
+- **Merge type**: merge (no fast-forward), squash commit, rebase and fast-forward, or semi-linear merge. Types the target branch's policy doesn't allow are listed but can't be picked. `↑` / `↓` choose.
+- **After completing**: delete the source branch, and move the linked work items on (for example to *Resolved*). `space` toggles.
+- **Merge commit message**: starts as `Merged PR 1234: title` and the description. Left unchanged, Azure DevOps writes its usual message, which also lists the linked work items. Rebase and fast-forward has no merge commit, so it skips this.
+
+**Set auto-complete** also lists the required policies it waits for, and lets you tick optional policies to wait for too. Azure DevOps then completes the pull request by itself when they pass; the list and the review show an `AUTO` badge until then.
+
+The merge type and the two *After completing* choices are [remembered](configuration.md#what-lazyado-remembers) for each repository.
+
+Completing checks that nobody pushed to the source branch since you loaded the pull request. If someone did, nothing is completed: lazyado reloads the policies and asks you to look again. The merge itself runs on Azure DevOps; lazyado waits a few seconds for it, then shows the pull request as completed, or the reason the merge failed.
+
+### Auto-complete
+
+Auto-complete belongs to the person who set it. To set it, lazyado needs to know [who you are](configuration.md#who-you-are). Completing when everything already passes does not.

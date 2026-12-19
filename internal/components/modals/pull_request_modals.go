@@ -63,7 +63,7 @@ func pullRequestLabel(pr models.PullRequest) string {
 	return fmt.Sprintf("%d %s", pr.ID, pr.Title)
 }
 
-func NewVoteModal(env Env, pr models.PullRequest, current models.Vote, blocking int) ChoiceModal {
+func NewVoteModal(env Env, pr models.PullRequest, current models.Vote, blocking int, ownVoteIgnored bool) ChoiceModal {
 	options := make([]widgets.Option, len(models.Votes))
 	for i, v := range models.Votes {
 		options[i] = widgets.Option{Label: v.Action(), Value: strconv.Itoa(int(v)), Marked: v == current && v != models.VoteNone}
@@ -71,6 +71,9 @@ func NewVoteModal(env Env, pr models.PullRequest, current models.Vote, blocking 
 	note := "Your vote: " + current.Label()
 	if blocking > 0 {
 		note += fmt.Sprintf(" · %d policies pending", blocking)
+	}
+	if ownVoteIgnored {
+		note += " · as the author, your approval doesn't count toward the minimum reviewers"
 	}
 	initial := ""
 	if current != models.VoteNone {

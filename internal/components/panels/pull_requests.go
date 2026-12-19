@@ -122,10 +122,12 @@ func (p *PullRequestsPanel) KeyBindings() []key.Binding {
 	if len(p.items) == 0 {
 		return []key.Binding{p.keys.NewPullRequest, search, p.keys.Repository, widgets.Combine("view", p.keys.PrevPanel, p.keys.NextPanel), p.keys.Refresh}
 	}
-	return []key.Binding{
-		widgets.Relabel(p.keys.Select, "review"), p.keys.NewPullRequest, search, p.keys.Share, p.keys.Vote, p.keys.AddComment, p.keys.Repository, p.keys.OpenBrowser,
-		widgets.Combine("view", p.keys.PrevPanel, p.keys.NextPanel), p.keys.Refresh,
+	bindings := []key.Binding{widgets.Relabel(p.keys.Select, "review"), p.keys.NewPullRequest, search, p.keys.Share, p.keys.Vote}
+	if pr := p.Selected(); pr != nil && pr.Status == models.PullRequestActive {
+		bindings = append(bindings, p.keys.Complete)
 	}
+	return append(bindings, p.keys.AddComment, p.keys.Repository, p.keys.OpenBrowser,
+		widgets.Combine("view", p.keys.PrevPanel, p.keys.NextPanel), p.keys.Refresh)
 }
 
 func (p PullRequestsPanel) Update(msg tea.Msg) (PullRequestsPanel, tea.Cmd) {
@@ -251,6 +253,7 @@ func (p *PullRequestsPanel) row(pr models.PullRequest, selected bool) string {
 	if pr.IsDraft {
 		draft = Badge(draftLabel, styles.ColorChip, styles.ColorLight) + pad(1)
 	}
+	draft += AutoCompleteBadge(pr)
 	terms := p.query().Terms
 	plain := ansi.Truncate(pr.Title, max(room-lipgloss.Width(draft), 1), "…")
 	title := highlight(plain, terms, base.Foreground(styles.ColorText).Bold(selected))

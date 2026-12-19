@@ -16,6 +16,7 @@ import (
 const (
 	branchJoin     = " into "
 	draftLabel     = "DRAFT"
+	autoLabel      = "AUTO"
 	noDescription  = "No description provided."
 	loadingChecks  = "Checking policies"
 	noChecks       = "No policies or status checks apply."
@@ -68,6 +69,13 @@ func PullRequestBadge(pr models.PullRequest) string {
 	return Badge("ACTIVE", styles.ColorPrimary, styles.ColorOnAccent)
 }
 
+func AutoCompleteBadge(pr models.PullRequest) string {
+	if !pr.AutoComplete() || pr.Status != models.PullRequestActive {
+		return ""
+	}
+	return Badge(autoLabel, styles.ColorWarning, styles.ColorOnAccent) + " "
+}
+
 func PullRequestBranches(pr models.PullRequest) string {
 	accent := lipgloss.NewStyle().Foreground(styles.ColorAccent)
 	return accent.Render(pr.SourceBranch) + Muted(branchJoin) + accent.Render(pr.TargetBranch)
@@ -81,6 +89,8 @@ func checkColor(s models.CheckState) color.Color {
 		return styles.ColorError
 	case models.CheckRunning:
 		return styles.ColorPrimary
+	case models.CheckPick:
+		return styles.ColorAccent
 	}
 	return styles.ColorOrange
 }

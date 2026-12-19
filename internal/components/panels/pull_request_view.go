@@ -39,6 +39,12 @@ type VotePullRequestMsg struct {
 	PullRequest models.PullRequest
 }
 
+type CompletePullRequestMsg struct {
+	PullRequest models.PullRequest
+	Checks      []models.PullRequestCheck
+	Loaded      bool
+}
+
 type CommentPullRequestMsg struct {
 	PullRequest models.PullRequest
 	Anchor      *models.ThreadAnchor
@@ -363,15 +369,27 @@ func (v *PullRequestView) statusLine(width int) string {
 	}
 	policy := Loading(v.spinner, loadingChecks)
 	if v.checksLoaded {
-		policy = ok.Render("READY") + Muted(" required policies met")
-		if n := models.BlockingChecks(v.checks); n > 0 {
-			policy = bad.Render("BLOCKED") + Muted(fmt.Sprintf(" %d required not met", n))
-		}
+		policy = v.policyStatus(pr, ok, bad)
 	}
 	if lipgloss.Width(merge)+lipgloss.Width(policy)+2 > width {
 		return Line(merge, width) + "\n" + Line(policy, width)
 	}
 	return merge + strings.Repeat(" ", width-lipgloss.Width(merge)-lipgloss.Width(policy)) + policy
+}
+
+func (v *PullRequestView) policyStatus(pr models.PullRequest, ok, bad lipgloss.Style) string {
+	n := models.BlockingChecks(v.checks)
+	hint := lipgloss.NewStyle().Foreground(styles.ColorPrimary).Bold(true).Render(v.keys.Complete.Help().Key)
+	switch {
+	case n > 0 && pr.AutoComplete():
+		wait := lipgloss.NewStyle().Foreground(styles.ColorWarning).Bold(true)
+		return wait.Render("WAITING") + Muted(fmt.Sprintf(" %d required, then completes", n))
+	case n > 0:
+		return bad.Render("BLOCKED") + Muted(fmt.Sprintf(" %d required not met", n))
+	case pr.IsDraft || pr.HasConflicts():
+		return ok.Render("READY") + Muted(" required policies met")
+	}
+	return ok.Render("READY") + Muted(" press ") + hint + Muted(" to complete")
 }
 
 func (v *PullRequestView) workItemsSection(width int) string {
@@ -493,6 +511,9 @@ func (v PullRequestView) handleKey(msg tea.KeyPressMsg) (PullRequestView, tea.Cm
 		return v, nil
 	case key.Matches(msg, k.Vote):
 		return v, func() tea.Msg { return VotePullRequestMsg{PullRequest: pr} }
+	case key.Matches(msg, k.Complete):
+		checks, loaded := v.checks, v.checksLoaded
+		return v, func() tea.Msg { return CompletePullRequestMsg{PullRequest: pr, Checks: checks, Loaded: loaded} }
 	case key.Matches(msg, k.OpenBrowser):
 		pr.WebURL = v.browseURL(pr)
 		return v, func() tea.Msg { return BrowsePullRequestMsg{PullRequest: pr} }
@@ -651,7 +672,11 @@ func (v *PullRequestView) KeyBindings() []key.Binding {
 	if v.tab == PullRequestFiles {
 		return append(v.files.keyBindings(), k.Vote, tabs, back)
 	}
-	bindings := []key.Binding{k.Share, k.Vote, k.AddComment}
+	bindings := []key.Binding{k.Share, k.Vote}
+	if v.pr.Status == models.PullRequestActive {
+		bindings = append(bindings, k.Complete)
+	}
+	bindings = append(bindings, k.AddComment)
 	if t, c, ok := v.selectedComment(); ok {
 		bindings = append(bindings, commentActions(k, v.me, t, c, v.expanded)...)
 		if t.FilePath != "" && !t.Collapsed(v.expanded) {
@@ -673,7 +698,7 @@ func (v *PullRequestView) header() string {
 	id := lipgloss.NewStyle().Foreground(styles.ColorAccent).Bold(true).Render(fmt.Sprintf("%d", pr.ID))
 	title := lipgloss.NewStyle().Foreground(styles.ColorText).Bold(true).
 		Render(ansi.Truncate(pr.Title, max(inner-lipgloss.Width(id)-1, 1), "…"))
-	meta := PullRequestBadge(pr) + " " + lipgloss.NewStyle().Foreground(styles.ColorText).Bold(true).Render(pr.Author.DisplayName) +
+	meta := PullRequestBadge(pr) + " " + AutoCompleteBadge(pr) + lipgloss.NewStyle().Foreground(styles.ColorText).Bold(true).Render(pr.Author.DisplayName) +
 		Muted(" proposes to merge ") + PullRequestBranches(pr)
 	if v.threadsLoaded {
 		meta += Muted(fmt.Sprintf(" · %d active comments", models.ActiveThreads(v.threads)))

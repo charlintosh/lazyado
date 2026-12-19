@@ -55,6 +55,7 @@ func (a App) handleData(msg tea.Msg) (App, tea.Cmd, bool) {
 			a.pr.savedRepo, a.pr.favorites = s.Repository, s.FavoriteRepositories
 			a.code.savedRepo = s.CodeRepository
 			a.rl.localStars = s.FavoriteReleases
+			a.pr.mergePrefs = s.MergePreferences
 		}
 		a.setIdentity(msg.me)
 		return a, a.reload(), true
@@ -346,6 +347,7 @@ func (a *App) savedState() config.FilterState {
 
 		FavoriteRepositories: a.pr.favorites,
 		FavoriteReleases:     a.rl.localStars,
+		MergePreferences:     a.pr.mergePrefs,
 	}
 }
 

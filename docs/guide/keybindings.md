@@ -222,6 +222,7 @@ See [Repos](repos.md#tags) for details.
 | `/` | [Search](pull-requests.md#searching): text, or `author:`, `reviewer:`, `source:`, `target:`, `is:draft` |
 | `enter` | Open the review |
 | `a` | Vote |
+| `m` | [Complete](pull-requests.md#completing), or set auto-complete |
 | `c` | Comment on the pull request |
 | `b` | Open the build behind a policy or status check |
 | `y` | Share the pull request (link, `!1234`, Markdown, source branch) |
@@ -236,6 +237,7 @@ See [Pull requests](pull-requests.md) for details.
 | `1` / `2` | Overview / Files tab |
 | `[` / `]` | Switch tabs (`Tab` also works on Overview) |
 | `a` | Vote |
+| `m` | [Complete](pull-requests.md#completing), or set auto-complete |
 | `c` | Comment on the pull request, or on the current line or selection in Files |
 | `w` | Open a linked work item |
 | `b` | Open the build behind a policy or status check; `esc` comes back |

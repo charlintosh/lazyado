@@ -10,6 +10,7 @@ import (
 	"github.com/charlintosh/lazyado/internal/cache"
 	"github.com/charlintosh/lazyado/internal/components/modals"
 	"github.com/charlintosh/lazyado/internal/components/panels"
+	"github.com/charlintosh/lazyado/internal/config"
 	"github.com/charlintosh/lazyado/internal/models"
 )
 
@@ -48,6 +49,9 @@ type pullRequestState struct {
 	savedRepo    string
 	starred      map[string]bool
 	favorites    []string
+
+	mergePrefs     map[string]config.MergePreference
+	completeChecks []models.PullRequestCheck
 }
 
 const repositoryGroup = 100
@@ -341,6 +345,11 @@ func (a App) handlePullRequestKey(msg tea.KeyPressMsg) (App, tea.Cmd) {
 	case key.Matches(msg, k.Vote):
 		if pr := a.pr.panel.Selected(); pr != nil {
 			return a, a.openVote(*pr)
+		}
+	case key.Matches(msg, k.Complete):
+		if pr := a.pr.panel.Selected(); pr != nil {
+			loaded := pr.ID == a.pr.checksFor && a.pr.checksLoaded
+			return a, a.openComplete(*pr, a.pr.checks, loaded)
 		}
 	case key.Matches(msg, k.AddComment):
 		if pr := a.pr.panel.Selected(); pr != nil {

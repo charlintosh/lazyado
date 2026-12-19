@@ -2,6 +2,7 @@ package modals
 
 import (
 	"fmt"
+	"image/color"
 	"strings"
 
 	"charm.land/bubbles/v2/key"
@@ -31,6 +32,7 @@ type ConfirmModal struct {
 	message string
 	warning string
 	action  string
+	accent  color.Color
 	confirm tea.Msg
 }
 
@@ -88,12 +90,16 @@ func (m ConfirmModal) View() string {
 	if action == "" {
 		action = "delete"
 	}
+	accent := m.accent
+	if accent == nil {
+		accent = styles.ColorError
+	}
 	k := m.env.Keys
 	return widgets.Dialog{
 		Title:  m.title,
 		Body:   body,
 		Footer: widgets.Hints(inner, widgets.Relabel(k.Confirm, action), widgets.Relabel(k.Back, "cancel")),
 		Width:  width,
-		Accent: styles.ColorError,
+		Accent: accent,
 	}.View()
 }

@@ -6,6 +6,16 @@ The format is based on "Keep a Changelog" and adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- feat: `m` completes a pull request, in the list and in the review. When every required policy passes it opens **Complete pull request**; while a build, reviewer or comment is still pending it opens **Set auto-complete**, which lists what it waits for and lets you wait for optional policies too. Both ask for the merge type (only the types the target branch's policy allows can be picked), whether to delete the source branch and complete linked work items, and the merge commit message. These choices are remembered per repository. On a pull request that already has auto-complete, `m` changes or cancels it, or completes it now once it's ready; on a draft it offers to publish it. Completing refuses if new commits reached the source branch since it was loaded
+- feat: pull requests with auto-complete on show an `AUTO` badge in the list and the review, and the review's status line says `WAITING` until their policies pass
+- feat: the vote picker tells a pull request's author when the minimum reviewers policy doesn't count their own approval, and that policy's row says so
+
+### Fixed
+
+- fix: a *Require a merge strategy* branch policy no longer marks every pull request `BLOCKED`. Azure DevOps reports it as waiting until the pull request is completed, so it could never pass; it now shows as `PICK Merge type` with the allowed types, counts toward neither READY nor BLOCKED, and no longer makes the policies reload on every visit
+
 ## [v1.10.0] - 2026-12-15
 
 Iteration release: move any work item to another iteration from its edit form.

@@ -179,11 +179,12 @@ func (a *App) openVote(pr models.PullRequest) tea.Cmd {
 	if r, ok := pr.ReviewerFor(a.me); ok {
 		current = r.Vote
 	}
-	blocking := 0
+	blocking, ownVoteIgnored := 0, false
 	if pr.ID == a.pr.checksFor || a.reviewing() {
 		blocking = models.BlockingChecks(a.pr.checks)
+		ownVoteIgnored = pr.AuthoredBy(a.me) && models.AuthorVoteIgnored(a.pr.checks)
 	}
-	return a.openModal(modals.NewVoteModal(a.env(), pr, current, blocking))
+	return a.openModal(modals.NewVoteModal(a.env(), pr, current, blocking, ownVoteIgnored))
 }
 
 func (a *App) replacePullRequest(pr models.PullRequest) {
@@ -236,6 +237,8 @@ func (a App) handleReviewResult(msg tea.Msg) (App, tea.Cmd, bool) {
 		return a, tea.Batch(a.notify(msg.notice), loadThreadsCmd(c, pr, a.pr.view.Iteration()), loadPullRequestCmd(c, pr.ID), loadChecksCmd(c, pr)), true
 	case panels.VotePullRequestMsg:
 		return a, a.openVote(msg.PullRequest), true
+	case panels.CompletePullRequestMsg:
+		return a, a.openComplete(msg.PullRequest, msg.Checks, msg.Loaded), true
 	case panels.CommentPullRequestMsg:
 		return a, a.openModal(modals.NewPullRequestCommentModal(a.env(), msg.PullRequest, msg.Anchor, a.teamMembers)), true
 	case panels.ReplyPullRequestMsg:
@@ -285,6 +288,10 @@ func (a App) handleReviewResult(msg tea.Msg) (App, tea.Cmd, bool) {
 		return a, a.mutate(reviewCmd(pr, "Vote: "+vote.Label(), func() error {
 			return c.VotePullRequest(pr.RepositoryID, pr.ID, me, vote)
 		})), true
+	case modals.PullRequestCompleteRequestMsg, modals.PullRequestPublishRequestMsg, modals.AutoCompleteActionMsg,
+		pullRequestCompletedMsg, sourceBranchMovedMsg:
+		next, cmd := a.handleCompletionResult(msg)
+		return next, cmd, true
 	case modals.PullRequestCommentRequestMsg:
 		a.closeModal()
 		pr, req := msg.PullRequest, msg

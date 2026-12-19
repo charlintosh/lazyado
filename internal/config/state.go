@@ -17,6 +17,14 @@ type FilterState struct {
 	CodeRepository       string   `json:"code_repository,omitempty"`
 	FavoriteRepositories []string `json:"favorite_repositories,omitempty"`
 	FavoriteReleases     []int    `json:"favorite_releases,omitempty"`
+
+	MergePreferences map[string]MergePreference `json:"merge_preferences,omitempty"`
+}
+
+type MergePreference struct {
+	Strategy            string `json:"strategy"`
+	DeleteSourceBranch  bool   `json:"delete_source_branch"`
+	TransitionWorkItems bool   `json:"transition_work_items"`
 }
 
 // getStatePath returns the path to the state file
