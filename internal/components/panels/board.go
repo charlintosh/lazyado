@@ -45,6 +45,7 @@ type BoardPanel struct {
 	columns      []*boardColumn
 	items        []models.WorkItem
 	statesByType map[string][]models.WorkItemStateInfo
+	layout       *models.BoardLayout
 	moves        map[int]taskMove
 	flashSeq     int
 	drag         boardDrag
@@ -79,11 +80,58 @@ func (b *BoardPanel) SetItems(items []models.WorkItem, statesByType map[string][
 	b.reconcileDrag()
 }
 
+func (b *BoardPanel) SetLayout(layout *models.BoardLayout) {
+	b.layout = layout
+	b.settleMoves()
+	b.rebuild()
+	b.reconcileDrag()
+}
+
+func (b BoardPanel) usesLayout() bool {
+	return b.layout != nil && len(b.layout.Columns()) > 0
+}
+
+func (b BoardPanel) savedColumn(item *models.WorkItem) string {
+	if b.usesLayout() {
+		return b.layout.ColumnFor(*item)
+	}
+	return string(item.State)
+}
+
+func (b BoardPanel) columnGone(m taskMove) bool {
+	if !b.usesLayout() || m.to == "" {
+		return false
+	}
+	_, ok := b.layout.Column(m.to)
+	return !ok
+}
+
 func (b BoardPanel) displayState(item *models.WorkItem) string {
 	if m, ok := b.moves[item.ID]; ok && m.to != "" {
 		return m.to
 	}
-	return string(item.State)
+	return b.savedColumn(item)
+}
+
+func (b BoardPanel) columnNames(backlog []*models.WorkItem, present []string) []string {
+	if b.usesLayout() {
+		return b.layout.ColumnNames(present)
+	}
+	return models.BoardColumns(b.statesByType, backlogType(backlog, b.statesByType), present)
+}
+
+func (b BoardPanel) boardItems() []*models.WorkItem {
+	backlog := backlogItems(b.items)
+	if !b.usesLayout() {
+		return backlog
+	}
+	carried := make([]*models.WorkItem, 0, len(backlog))
+	for _, it := range backlog {
+		if b.layout.MapsType(it.Type) {
+			carried = append(carried, it)
+		}
+	}
+	return carried
 }
 
 func (b *BoardPanel) rebuild() {
@@ -91,7 +139,7 @@ func (b *BoardPanel) rebuild() {
 	if sel := b.SelectedItem(); sel != nil {
 		selectedID = sel.ID
 	}
-	backlog := backlogItems(b.items)
+	backlog := b.boardItems()
 	var present []string
 	seen := map[string]bool{}
 	for _, it := range backlog {
@@ -100,7 +148,7 @@ func (b *BoardPanel) rebuild() {
 			present = append(present, state)
 		}
 	}
-	states := models.BoardColumns(b.statesByType, backlogType(backlog, b.statesByType), present)
+	states := b.columnNames(backlog, present)
 	grouped := map[string][]*models.WorkItem{}
 	for _, it := range backlog {
 		state := b.displayState(it)
@@ -148,6 +196,10 @@ func (b BoardPanel) itemByID(id int) *models.WorkItem {
 }
 
 func (b BoardPanel) allows(item *models.WorkItem, state string) bool {
+	if b.usesLayout() {
+		_, ok := b.layout.StateFor(state, item.Type)
+		return ok
+	}
 	infos := b.statesByType[string(item.Type)]
 	if len(infos) == 0 {
 		return true
@@ -356,11 +408,15 @@ func (b *BoardPanel) wheel(msg tea.MouseWheelMsg) {
 
 func (b *BoardPanel) moveCard(delta int) tea.Cmd {
 	item := b.SelectedItem()
-	target := b.col + delta
-	if item == nil || target < 0 || target >= len(b.columns) || !b.allows(item, b.columns[target].state) {
+	if item == nil {
 		return nil
 	}
-	return b.beginMove(item, b.columns[target].state)
+	for target := b.col + delta; target >= 0 && target < len(b.columns); target += delta {
+		if b.allows(item, b.columns[target].state) {
+			return b.beginMove(item, b.columns[target].state)
+		}
+	}
+	return nil
 }
 
 func (b BoardPanel) View() string {
@@ -536,4 +592,5 @@ func (b *BoardPanel) KeyBindings() []key.Binding {
 type MoveWorkItemMsg struct {
 	Item     models.WorkItem
 	NewState string
+	Column   string
 }

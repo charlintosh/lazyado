@@ -11,12 +11,15 @@ import (
 	"github.com/charlintosh/lazyado/internal/api"
 	"github.com/charlintosh/lazyado/internal/components/modals"
 	"github.com/charlintosh/lazyado/internal/config"
+	"github.com/charlintosh/lazyado/internal/debug"
 	"github.com/charlintosh/lazyado/internal/models"
 	"github.com/charlintosh/lazyado/pkg/browser"
 	"github.com/charlintosh/lazyado/pkg/clipboard"
 )
 
 const commentsDebounce = 150 * time.Millisecond
+
+var logCommands = debug.Scope("commands")
 
 func loadDataCmd(client *api.Client) tea.Cmd {
 	return func() tea.Msg {
@@ -35,6 +38,7 @@ func loadDataCmd(client *api.Client) tea.Cmd {
 			}
 			msg.statesByType = states
 		})
+		wg.Go(func() { msg.board, msg.boardErr = fetchBoard(client) })
 		wg.Go(func() {
 			members, err := client.GetTeamMembers()
 			if err != nil {
@@ -151,6 +155,31 @@ func moveWorkItemCmd(client *api.Client, id int, state string) tea.Cmd {
 			return workItemMoveFailedMsg{id: id, state: state, err: err}
 		}
 		return workItemMovedMsg{id: id, state: state, item: item}
+	}
+}
+
+func fetchBoard(client *api.Client) (*models.BoardLayout, error) {
+	board, err := client.GetBacklogBoard()
+	if err != nil {
+		logCommands.Debugf("backlog board unavailable: %v", err)
+	}
+	return board, err
+}
+
+func loadBoardCmd(client *api.Client) tea.Cmd {
+	return func() tea.Msg {
+		board, err := fetchBoard(client)
+		return boardLoadedMsg{board: board, err: err}
+	}
+}
+
+func moveWorkItemToColumnCmd(client *api.Client, layout *models.BoardLayout, id int, move models.ColumnMove) tea.Cmd {
+	return func() tea.Msg {
+		item, err := client.MoveWorkItemToColumn(id, layout, move)
+		if err != nil {
+			return workItemMoveFailedMsg{id: id, state: move.Column, err: err}
+		}
+		return workItemMovedMsg{id: id, state: move.State, column: move.Column, item: item}
 	}
 }
 

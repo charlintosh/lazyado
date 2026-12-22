@@ -228,9 +228,9 @@ func (a *App) refresh() tea.Cmd {
 		return a.refreshTags()
 	}
 	if !a.me.Known() {
-		return tea.Batch(a.reload(), loadIdentityCmd(a.client))
+		return tea.Batch(a.reload(), loadIdentityCmd(a.client), loadBoardCmd(a.client))
 	}
-	return a.reload()
+	return tea.Batch(a.reload(), loadBoardCmd(a.client))
 }
 
 func (a *App) switchHub(hub panels.Hub) {

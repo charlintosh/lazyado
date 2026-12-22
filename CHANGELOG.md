@@ -6,6 +6,12 @@ The format is based on "Keep a Changelog" and adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- feat: the Boards hub shows the team's own board columns, in Azure DevOps order, instead of one column per workflow state. Cards sit in their board column (`System.BoardColumn`), so custom columns that share a state (for example *Code Review* and *Deploy*, both *Active*) are no longer merged, and only the work item types the board carries appear on it
+- feat: moving a card on the Board (`<` / `>` or drag and drop) writes its board column, and its state too when the target column maps the item to another state, the way Azure DevOps does; `<` / `>` skip columns the item's type can't go to
+- feat: `Ctrl+r` on the Board also reloads the board's columns. If they can't be read, the Board falls back to workflow states and the top bar says so
+
 ## [v1.11.0] - 2026-12-19
 
 Complete release: `m` completes a pull request, or sets auto-complete while its policies are pending, with the merge type picked in the dialog; a *Require a merge strategy* branch policy no longer blocks every pull request.

@@ -55,6 +55,7 @@ type WorkItem struct {
 	Rev                    int           `json:"rev"`
 	Title                  string        `json:"title"`
 	State                  WorkItemState `json:"state"`
+	BoardColumn            string        `json:"boardColumn,omitempty"`
 	Reason                 string        `json:"reason"`
 	Type                   WorkItemType  `json:"type"`
 	AssignedTo             string        `json:"assignedTo"`

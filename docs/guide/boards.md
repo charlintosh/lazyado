@@ -5,7 +5,7 @@ The *Boards* section has three hubs, matching Azure DevOps:
 | Hub | Key | What it is |
 | --- | --- | ---------- |
 | **Backlogs** | `L` | A grid of backlog items (PBIs, user stories, bugs) with their child tasks |
-| **Boards** | `B` | The Kanban board: one column per workflow state |
+| **Boards** | `B` | The Kanban board, with the team's board columns |
 | **Sprints** | `S` | The sprint taskboard, plus a sprint backlog view (`[` / `]` switch between them) |
 
 Switch hubs with `L`, `B` and `S`. On Sprints, `[` / `]` switch between the taskboard and the sprint backlog; the pane title names the other view.
@@ -135,19 +135,25 @@ Likes show as `♥ 2`, or `♥ 2 · you` when one of them is yours. On anyone el
 
 ## Moving cards
 
-On the **Boards** and **Sprints** hubs, `<` and `>` move the selected card to the previous or next workflow state. On the board, `h` / `l` move between columns and `j` / `k` between cards.
+On the **Boards** and **Sprints** hubs, `<` and `>` move the selected card to the previous or next column. On the board, `h` / `l` move between columns and `j` / `k` between cards. A column the item's type can't go to is skipped.
+
+### Board columns
+
+The Board shows the columns of the team's backlog board, in the same order as Azure DevOps, including custom ones (for example *Code Review* or *Deploy*) that share a workflow state. Each card sits in its board column, and only the work item types the board carries appear on it. Moving a card writes its board column, and its state too when the target column maps the item to another state, just like dragging it in Azure DevOps.
+
+If the board can't be read, the Board falls back to one column per workflow state and the top bar says so; `Ctrl+r` tries again, and also picks up columns renamed on the server.
 
 You can also **drag a card with the mouse** onto another column, on the Board and on the Sprints taskboard:
 
 - Under the pointer a card lightens and shows a ⠿ grip.
 - While you drag, the card's place shows a dotted outline (*moving…*), the column under the pointer is tinted with a dashed preview of the card at its top (*↳ drop to set Committed*), the column counts show the change (`2 → 3`), and a label follows the pointer. The status bar reads **BOARD › MOVING #id**, in pink.
-- Releasing over the card's own column, outside any column, or over a state the item's type doesn't have (for example a Bug over a column only Product Backlog Items use) does nothing; the label says why.
+- Releasing over the card's own column, outside any column, or over a column the item's type can't go to (for example a Bug over a column only Product Backlog Items use) does nothing; the label says why.
 - On the Board, when not every column fits, hold the pointer at the left or right edge for half a second to scroll to the hidden columns.
 - `esc` cancels a drag. On the Board, a double click opens the work item form.
 
 The card moves right away and shows *Saving…*, then *✓ Moved*. If Azure DevOps rejects the change, the card goes back, marked *✕ Not saved*, and the error appears in the top bar.
 
-Board cards show the ID and type with the effort, the title on two lines, up to two tags, and the assignee with the task progress. The column already names the state, so the card doesn't repeat it.
+Board cards show the ID and type with the effort, the title on two lines, up to two tags, and the assignee with the task progress. The column already places the card, so the card doesn't repeat its state.
 
 ## The Sprints taskboard
 

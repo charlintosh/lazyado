@@ -159,8 +159,15 @@ func (b *BoardPanel) retarget() {
 	b.drag.reason = ""
 	item := b.itemByID(b.drag.id)
 	if item != nil && b.drag.target != "" && b.drag.target != b.drag.from && !b.allows(item, b.drag.target) {
-		b.drag.reason = fmt.Sprintf("%s has no %s state", item.Type, b.drag.target)
+		b.drag.reason = b.refusalReason(item, b.drag.target)
 	}
+}
+
+func (b BoardPanel) refusalReason(item *models.WorkItem, target string) string {
+	if b.usesLayout() {
+		return fmt.Sprintf("%s has no state mapped to %s", item.Type, target)
+	}
+	return fmt.Sprintf("%s has no %s state", item.Type, target)
 }
 
 func (b *BoardPanel) edgeAt(x int) tea.Cmd {
@@ -304,13 +311,24 @@ func (b *BoardPanel) beginMove(item *models.WorkItem, to string) tea.Cmd {
 	if item == nil {
 		return nil
 	}
+	msg := b.moveMsg(item, to)
 	b.setMove(item.ID, taskMove{to: to, from: b.displayState(item), target: to, flash: flashSaving})
 	b.hover = 0
-	moved := *item
 	b.rebuild()
-	b.selectByID(moved.ID)
+	b.selectByID(msg.Item.ID)
 	b.ensureVisible()
-	return func() tea.Msg { return MoveWorkItemMsg{Item: moved, NewState: to} }
+	return func() tea.Msg { return msg }
+}
+
+func (b BoardPanel) moveMsg(item *models.WorkItem, to string) MoveWorkItemMsg {
+	if !b.usesLayout() {
+		return MoveWorkItemMsg{Item: *item, NewState: to}
+	}
+	msg := MoveWorkItemMsg{Item: *item, Column: to}
+	if state, _ := b.layout.StateFor(to, item.Type); state != string(item.State) {
+		msg.NewState = state
+	}
+	return msg
 }
 
 func (b BoardPanel) HasPendingMove(id int) bool {
@@ -347,7 +365,7 @@ func (b *BoardPanel) ExpireFlash(msg BoardFlashExpiredMsg) {
 	if !ok || m.seq != msg.Seq || m.flash == flashSaving {
 		return
 	}
-	if item, found := findTask(b.items, msg.ID); m.to == "" || !found || string(item.State) == m.to {
+	if item, found := findTask(b.items, msg.ID); m.to == "" || !found || b.savedColumn(item) == m.to || b.columnGone(m) {
 		b.forgetMove(msg.ID)
 	} else {
 		m.flash = flashNone
@@ -363,7 +381,7 @@ func (b *BoardPanel) settleMoves() {
 	next := make(map[int]taskMove, len(b.moves))
 	for id, m := range b.moves {
 		item, ok := findTask(b.items, id)
-		if !ok || (m.flash == flashNone && string(item.State) == m.to) {
+		if !ok || b.columnGone(m) || (m.flash == flashNone && b.savedColumn(item) == m.to) {
 			continue
 		}
 		next[id] = m

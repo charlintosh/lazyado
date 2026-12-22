@@ -112,6 +112,7 @@ type App struct {
 	areas        []models.Area
 	workItems    []models.WorkItem
 	statesByType map[string][]models.WorkItemStateInfo
+	boardLayout  *models.BoardLayout
 	teamMembers  []models.TeamMember
 	me           models.Identity
 	comments     *cache.LRU[int, []models.Comment]

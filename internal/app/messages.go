@@ -9,9 +9,16 @@ type dataLoadedMsg struct {
 	iterations   []models.Iteration
 	areas        []models.Area
 	statesByType map[string][]models.WorkItemStateInfo
+	board        *models.BoardLayout
+	boardErr     error
 	teamMembers  []models.TeamMember
 	me           models.Identity
 	savedFilters *config.FilterState
+}
+
+type boardLoadedMsg struct {
+	board *models.BoardLayout
+	err   error
 }
 
 type workItemsLoadedMsg struct {
@@ -42,9 +49,10 @@ type workItemChangedMsg struct {
 }
 
 type workItemMovedMsg struct {
-	id    int
-	state string
-	item  *models.WorkItem
+	id     int
+	state  string
+	column string
+	item   *models.WorkItem
 }
 
 type workItemMoveFailedMsg struct {
