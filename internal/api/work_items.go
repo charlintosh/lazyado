@@ -47,6 +47,7 @@ type workItemFields struct {
 	ID           int    `json:"System.Id"`
 	Title        string `json:"System.Title"`
 	State        string `json:"System.State"`
+	BoardColumn  string `json:"System.BoardColumn"`
 	Reason       string `json:"System.Reason"`
 	WorkItemType string `json:"System.WorkItemType"`
 	AssignedTo   *struct {
@@ -74,7 +75,7 @@ func escapeWIQL(s string) string {
 
 const (
 	workItemsBatch     = 200
-	workItemListFields = "System.Id,System.Title,System.State,System.Reason,System.WorkItemType,System.AssignedTo,System.IterationPath,System.AreaPath,System.Description,Microsoft.VSTS.Common.AcceptanceCriteria,Microsoft.VSTS.TCM.ReproSteps,System.Tags,System.Parent,Microsoft.VSTS.Common.Priority,Microsoft.VSTS.Scheduling.Effort,System.CreatedDate,System.ChangedDate"
+	workItemListFields = "System.Id,System.Title,System.State,System.BoardColumn,System.Reason,System.WorkItemType,System.AssignedTo,System.IterationPath,System.AreaPath,System.Description,Microsoft.VSTS.Common.AcceptanceCriteria,Microsoft.VSTS.TCM.ReproSteps,System.Tags,System.Parent,Microsoft.VSTS.Common.Priority,Microsoft.VSTS.Scheduling.Effort,System.CreatedDate,System.ChangedDate"
 	workItemTitleOnly  = "System.Id,System.Title"
 )
 
@@ -271,6 +272,7 @@ func (c *Client) convertWorkItem(item workItemAPIItem) models.WorkItem {
 		Rev:                    item.Rev,
 		Title:                  item.Fields.Title,
 		State:                  models.WorkItemState(item.Fields.State),
+		BoardColumn:            item.Fields.BoardColumn,
 		Reason:                 item.Fields.Reason,
 		Type:                   models.WorkItemType(item.Fields.WorkItemType),
 		IterationPath:          item.Fields.IterationPath,

@@ -42,6 +42,7 @@ func (a App) handleData(msg tea.Msg) (App, tea.Cmd, bool) {
 		a.iterations = msg.iterations
 		a.areas = msg.areas
 		a.statesByType = msg.statesByType
+		boardNotice := a.applyBoard(msg.board, msg.boardErr)
 		a.teamMembers = msg.teamMembers
 		a.pr.view.SetMembers(a.teamMembers)
 		a.pr.panel.SetMembers(a.teamMembers)
@@ -58,7 +59,9 @@ func (a App) handleData(msg tea.Msg) (App, tea.Cmd, bool) {
 			a.pr.mergePrefs = s.MergePreferences
 		}
 		a.setIdentity(msg.me)
-		return a, a.reload(), true
+		return a, tea.Batch(a.reload(), boardNotice), true
+	case boardLoadedMsg:
+		return a, a.applyBoard(msg.board, msg.err), true
 	case identityLoadedMsg:
 		a.setIdentity(msg.me)
 		a.filters.SetPeople(a.workItems, a.teamMembers, a.me)
@@ -111,7 +114,7 @@ func (a App) handleData(msg tea.Msg) (App, tea.Cmd, bool) {
 		return a, tea.Batch(cmds...), true
 	case workItemMovedMsg:
 		flash := tea.Batch(a.taskboardPanel.MoveSaved(msg.id), a.boardPanel.MoveSaved(msg.id))
-		notice := a.notify("State changed to " + msg.state)
+		notice := a.notify(movedNotice(msg))
 		if msg.item != nil && a.applyUpdated(*msg.item) {
 			a.loading = false
 			return a, tea.Batch(notice, flash), true
@@ -182,7 +185,7 @@ func (a App) handlePanelIntent(msg tea.Msg) (App, tea.Cmd, bool) {
 	case panels.CommentReadOnlyMsg:
 		return a, a.commentReadOnly(), true
 	case panels.MoveWorkItemMsg:
-		return a, a.mutate(moveWorkItemCmd(a.client, msg.Item.ID, msg.NewState)), true
+		return a, a.mutate(a.moveWorkItem(msg)), true
 	case panels.LikeCommentMsg:
 		return a, a.mutate(likeCommentCmd(a.client, msg.WorkItemID, msg.Comment, msg.Like)), true
 	case panels.MoveFlashExpiredMsg:
@@ -458,4 +461,28 @@ func (a *App) backTarget() string {
 	}
 	prev := a.detailTrail[n-1]
 	return fmt.Sprintf("%s %d", prev.ShortType(), prev.ID)
+}
+
+func movedNotice(msg workItemMovedMsg) string {
+	if msg.column != "" {
+		return "Moved to " + msg.column
+	}
+	return "State changed to " + msg.state
+}
+
+func (a App) moveWorkItem(msg panels.MoveWorkItemMsg) tea.Cmd {
+	if msg.Column != "" && a.boardLayout != nil {
+		move := models.ColumnMove{Column: msg.Column, State: msg.NewState}
+		return moveWorkItemToColumnCmd(a.client, a.boardLayout, msg.Item.ID, move)
+	}
+	return moveWorkItemCmd(a.client, msg.Item.ID, msg.NewState)
+}
+
+func (a *App) applyBoard(board *models.BoardLayout, err error) tea.Cmd {
+	if err != nil {
+		return a.info(fmt.Sprintf("Board columns unavailable, showing states: %v. Press %s to retry.", err, a.keys.Refresh.Help().Key))
+	}
+	a.boardLayout = board
+	a.boardPanel.SetLayout(board)
+	return nil
 }

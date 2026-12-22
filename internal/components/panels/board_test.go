@@ -1,6 +1,7 @@
 package panels
 
 import (
+	"fmt"
 	"strings"
 
 	"testing"
@@ -261,5 +262,198 @@ func TestBoardCardsAreFiveRowsWithTheirDetails(t *testing.T) {
 	}
 	if strings.Count(out, "┃") != styles.BoardCardHeight {
 		t.Errorf("a card must be %d rows tall:\n%s", styles.BoardCardHeight, out)
+	}
+}
+
+func layoutFixture() *models.BoardLayout {
+	return models.NewBoardLayout("WEF_S_Kanban.Column", "", []models.BoardLayoutColumn{
+		{Name: "To Do", StateMappings: map[string]string{"User Story": "New", "Bug": "New"}},
+		{Name: "Doing", StateMappings: map[string]string{"User Story": "Active", "Bug": "Active"}},
+		{Name: "Develop", StateMappings: map[string]string{"User Story": "Active"}},
+		{Name: "Validate", StateMappings: map[string]string{"User Story": "Resolved", "Bug": "Resolved"}},
+	})
+}
+
+func storyBoardFixture() []models.WorkItem {
+	return []models.WorkItem{
+		{ID: 1, Type: models.WorkItemTypeStory, Title: "First", State: "Active", BoardColumn: "Doing"},
+		{ID: 2, Type: models.WorkItemTypeStory, Title: "Second", State: "Active", BoardColumn: "Develop"},
+		{ID: 3, Type: models.WorkItemTypeBug, Title: "Third", State: "Active", BoardColumn: "Doing"},
+	}
+}
+
+func layoutBoard() BoardPanel {
+	b := NewBoardPanel(styles.DefaultStyles(), keys.DefaultKeyMap())
+	b.SetLayout(layoutFixture())
+	b.SetItems(storyBoardFixture(), nil)
+	b.SetSize(200, 30)
+	b.SetFocused(true)
+	return b
+}
+
+func TestBoardWithLayoutShowsEveryBoardColumnInOrder(t *testing.T) {
+	b := layoutBoard()
+	var got []string
+	for _, c := range b.columns {
+		got = append(got, fmt.Sprintf("%s:%d", c.state, len(c.items)))
+	}
+	want := "To Do:0 Doing:2 Develop:1 Validate:0"
+	if strings.Join(got, " ") != want {
+		t.Fatalf("columns = %v, want %s", got, want)
+	}
+}
+
+func TestBoardWithLayoutMovesWithinAStateByColumnOnly(t *testing.T) {
+	b := layoutBoard()
+	b.selectByID(1)
+
+	b, cmd := b.Update(press(">"))
+	if cmd == nil {
+		t.Fatal("expected a move command")
+	}
+	msg, ok := cmd().(MoveWorkItemMsg)
+	if !ok {
+		t.Fatalf("got %T, want MoveWorkItemMsg", cmd())
+	}
+	if msg.Item.ID != 1 || msg.Column != "Develop" || msg.NewState != "" {
+		t.Fatalf("got item %d → column %q state %q, want 1 → Develop with the state unchanged", msg.Item.ID, msg.Column, msg.NewState)
+	}
+	if b.columns[b.col].state != "Develop" {
+		t.Fatalf("the moved card must follow into Develop, got %q", b.columns[b.col].state)
+	}
+}
+
+func TestBoardWithLayoutMovesIntoAnotherStateWithItsMapping(t *testing.T) {
+	b := layoutBoard()
+	b.selectByID(2)
+
+	_, cmd := b.Update(press(">"))
+	if cmd == nil {
+		t.Fatal("expected a move command")
+	}
+	msg := cmd().(MoveWorkItemMsg)
+	if msg.Column != "Validate" || msg.NewState != "Resolved" {
+		t.Fatalf("got column %q state %q, want Validate / Resolved", msg.Column, msg.NewState)
+	}
+}
+
+func TestBoardWithLayoutSkipsAColumnWithoutAMappingForTheType(t *testing.T) {
+	b := layoutBoard()
+	b.selectByID(3)
+
+	_, cmd := b.Update(press(">"))
+	if cmd == nil {
+		t.Fatal("expected the bug to jump over Develop")
+	}
+	msg := cmd().(MoveWorkItemMsg)
+	if msg.Item.ID != 3 || msg.Column != "Validate" || msg.NewState != "Resolved" {
+		t.Fatalf("got item %d → column %q state %q, want 3 → Validate / Resolved", msg.Item.ID, msg.Column, msg.NewState)
+	}
+}
+
+func TestBoardWithLayoutHidesTypesTheBoardDoesNotCarry(t *testing.T) {
+	b := NewBoardPanel(styles.DefaultStyles(), keys.DefaultKeyMap())
+	b.SetLayout(models.NewBoardLayout("WEF_S_Kanban.Column", "", []models.BoardLayoutColumn{
+		{Name: "Doing", StateMappings: map[string]string{"User Story": "Active"}},
+	}))
+	b.SetItems(storyBoardFixture(), nil)
+	if len(b.columns) != 1 || b.Count() != 2 || b.itemByID(3) != nil {
+		t.Fatalf("bugs are tracked as tasks on this board, got %d columns and %d cards", len(b.columns), b.Count())
+	}
+}
+
+func TestBoardWithLayoutDragsACardIntoAnotherColumn(t *testing.T) {
+	b := layoutBoard()
+	b, _ = b.Update(tea.MouseClickMsg(at(55, 5)))
+	b, _ = b.Update(tea.MouseMotionMsg(at(105, 12)))
+	if b.drag.id != 1 || b.drag.target != "Develop" || b.drag.reason != "" {
+		t.Fatalf("drag %+v, want card 1 over Develop", b.drag)
+	}
+	_, cmd := b.Update(tea.MouseReleaseMsg(at(105, 12)))
+	if cmd == nil {
+		t.Fatal("dropping on Develop must move the card")
+	}
+	if msg := cmd().(MoveWorkItemMsg); msg.Column != "Develop" || msg.NewState != "" {
+		t.Fatalf("got column %q state %q, want Develop with the state unchanged", msg.Column, msg.NewState)
+	}
+}
+
+func TestBoardWithLayoutRefusesADropWithoutAMapping(t *testing.T) {
+	b := layoutBoard()
+	b, _ = b.Update(tea.MouseClickMsg(at(55, 11)))
+	b, _ = b.Update(tea.MouseMotionMsg(at(105, 12)))
+	if b.drag.id != 3 || b.drag.reason != "Bug has no state mapped to Develop" {
+		t.Fatalf("drag %+v, want bug 3 refused over Develop", b.drag)
+	}
+	if _, cmd := b.Update(tea.MouseReleaseMsg(at(105, 12))); cmd != nil {
+		t.Fatalf("a refused drop must not move the card, got %T", cmd())
+	}
+}
+
+func TestBoardWithLayoutPutsTheCardBackWhenTheMoveFails(t *testing.T) {
+	b := layoutBoard()
+	b.selectByID(1)
+	b, _ = b.Update(press(">"))
+	b.MoveFailed(1)
+	if b.columns[1].state != "Doing" || b.itemByID(1) != b.columns[1].items[0] {
+		t.Fatalf("card 1 must be back in Doing, columns %v", b.columns[1].items)
+	}
+}
+
+func TestBoardWithLayoutKeepsAPendingMoveAcrossALayoutRefresh(t *testing.T) {
+	b := layoutBoard()
+	b.selectByID(1)
+	b, _ = b.Update(press(">"))
+	b.SetLayout(layoutFixture())
+	if !b.HasPendingMove(1) || b.columns[2].state != "Develop" || len(b.columns[2].items) != 2 {
+		t.Fatalf("card 1 must stay in Develop while it saves, Develop has %d cards", len(b.columns[2].items))
+	}
+}
+
+func TestBoardWithLayoutSettlesWhenTheItemReachesTheColumn(t *testing.T) {
+	b := layoutBoard()
+	b.selectByID(1)
+	b, _ = b.Update(press(">"))
+	b.MoveSaved(1)
+
+	moved := storyBoardFixture()
+	moved[0].BoardColumn = "Develop"
+	b.SetItems(moved, nil)
+	b.ExpireFlash(BoardFlashExpiredMsg{ID: 1, Seq: b.moves[1].seq})
+	if _, pending := b.moves[1]; pending {
+		t.Fatal("once the item is in Develop the move must be forgotten")
+	}
+}
+
+func TestBoardWithLayoutDropsAPendingMoveWhoseColumnIsGone(t *testing.T) {
+	b := layoutBoard()
+	b.selectByID(1)
+	b, _ = b.Update(press(">"))
+	b.MoveSaved(1)
+	b.ExpireFlash(BoardFlashExpiredMsg{ID: 1, Seq: b.moves[1].seq})
+	if _, pending := b.moves[1]; !pending {
+		t.Fatal("the server has not caught up yet, so the move must still be shown")
+	}
+
+	b.SetLayout(models.NewBoardLayout("WEF_S_Kanban.Column", "", []models.BoardLayoutColumn{
+		{Name: "To Do", StateMappings: map[string]string{"User Story": "New", "Bug": "New"}},
+		{Name: "Doing", StateMappings: map[string]string{"User Story": "Active", "Bug": "Active"}},
+	}))
+	if _, pending := b.moves[1]; pending {
+		t.Fatal("a move into a column the board no longer has must be forgotten")
+	}
+	for _, c := range b.columns {
+		if c.state == "Develop" {
+			t.Fatal("the removed Develop column must not come back as a phantom")
+		}
+	}
+}
+
+func TestBoardIgnoresALayoutWithoutColumns(t *testing.T) {
+	b := NewBoardPanel(styles.DefaultStyles(), keys.DefaultKeyMap())
+	b.SetLayout(&models.BoardLayout{ColumnField: "WEF_S_Kanban.Column"})
+	b.SetItems(boardFixture(), nil)
+	if b.Count() != 3 || b.columns[0].state != "New" {
+		t.Fatalf("an empty layout must fall back to states, got %d cards", b.Count())
 	}
 }
